@@ -1,0 +1,20 @@
+# Build output
+build/
+
+# Qt Creator settings (machine-specific)
+.qtcreator/
+*.user
+*.user.*
+
+# Compiled artifacts
+*.o
+*.exe
+
+# OS junk
+.DS_Store
+
+# Opening book (170 MB, over GitHub's 100 MB file limit)
+book.bin
+
+# Piece images (optional, not distributed; the app draws Unicode placeholders without them)
+pieces/

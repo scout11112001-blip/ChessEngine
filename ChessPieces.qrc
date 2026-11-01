@@ -1,0 +1,16 @@
+<RCC>
+    <qresource prefix="/pieces">
+        <file>pieces/BlackBishop.png</file>
+        <file>pieces/BlackKing.png</file>
+        <file>pieces/BlackKnight.png</file>
+        <file>pieces/BlackPawn.png</file>
+        <file>pieces/BlackQueen.png</file>
+        <file>pieces/BlackRook.png</file>
+        <file>pieces/WhiteBishop.png</file>
+        <file>pieces/WhiteKing.png</file>
+        <file>pieces/WhiteKnight.png</file>
+        <file>pieces/WhitePawn.png</file>
+        <file>pieces/WhiteQueen.png</file>
+        <file>pieces/WhiteRook.png</file>
+    </qresource>
+</RCC>
