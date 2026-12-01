@@ -642,7 +642,9 @@ Bitboard KingMovement(int pieceBit, const Bitboard& sameColourPieces, bool isWhi
     Bitboard allPieces = position.whitePieces | position.blackPieces;
     if (isWhiteKing){
         int enemyKingBit = lsb(position.blackKing);
-        dangerMask = BlackDangerMask(position);
+        Position positionNoKing = position;
+        positionNoKing.whitePieces &= ~position.whiteKing;
+        dangerMask = BlackDangerMask(positionNoKing);
         for (int move: possibleKingMoves){
             int enemyKingTargetBit = enemyKingBit + move;
             if ((0 <= enemyKingTargetBit && enemyKingTargetBit < 64) && (abs((enemyKingBit % 8) - (enemyKingTargetBit % 8)) < 2)){
@@ -669,7 +671,9 @@ Bitboard KingMovement(int pieceBit, const Bitboard& sameColourPieces, bool isWhi
     }
     else{
         int enemyKingBit = lsb(position.whiteKing);
-        dangerMask = WhiteDangerMask(position);
+        Position positionNoKing = position;
+        positionNoKing.blackPieces &= ~position.blackKing;
+        dangerMask = WhiteDangerMask(positionNoKing);
         for (int move: possibleKingMoves){
             int enemyKingTargetBit = enemyKingBit + move;
             if ((0 <= enemyKingTargetBit && enemyKingTargetBit < 64) && (abs((enemyKingBit % 8) - (enemyKingTargetBit % 8)) < 2)){
@@ -718,6 +722,7 @@ bool MoveRule(int x1, int y1, int x2, int y2, Position& position){
     Bitboard targetMask = (1ULL << targetBit);
     bool result;
     enum class Piece {
+        None,
         Pawn,
         Knight,
         Bishop,
@@ -725,7 +730,7 @@ bool MoveRule(int x1, int y1, int x2, int y2, Position& position){
         Queen,
         King,
     };
-    Piece control;
+    Piece control = Piece::None;
     bool irreversible = false;
 
     if (position.isWhitesMove){
@@ -747,6 +752,7 @@ bool MoveRule(int x1, int y1, int x2, int y2, Position& position){
         if (pieceMask & position.whiteKing){
             control = Piece::King;
         }
+        if (control == Piece::None) return false;
 
         switch (control) {
         case Piece::Pawn:
@@ -981,6 +987,7 @@ bool MoveRule(int x1, int y1, int x2, int y2, Position& position){
             if (pieceMask & position.blackKing){
                 control = Piece::King;
             }
+            if (control == Piece::None) return false;
 
             switch (control) {
             case Piece::Pawn:
@@ -1010,7 +1017,7 @@ bool MoveRule(int x1, int y1, int x2, int y2, Position& position){
                         int enPassantCapturedBit = 0;
 
                         if (isEnPassant) {
-                            enPassantCapturedBit = CordsToBit(x2, y2 + 1);
+                            enPassantCapturedBit = CordsToBit(x2, y2 - 1);
                             capturedPieceBit = enPassantCapturedBit;
                         }
                         DeletePiece(x1, y1, position.blackPawns);

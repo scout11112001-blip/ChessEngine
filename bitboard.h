@@ -149,7 +149,7 @@ inline constexpr Bitboard ANTI_DIAGONALS[15] = {
     (1ULL << 56)
 };
 
-inline constexpr Bitboard CENTER_LARGE = (1ULL << 40) | (1ULL << 17) | (1ULL << 25) | (1ULL << 33) | (1ULL << 41)
+inline constexpr Bitboard CENTER_LARGE = (1ULL << 16) | (1ULL << 40) | (1ULL << 17) | (1ULL << 25) | (1ULL << 33) | (1ULL << 41)
     | (1ULL << 18) | (1ULL << 26) | (1ULL << 34) | (1ULL << 42) | (1ULL << 19) | (1ULL << 27) | (1ULL << 35) | (1ULL << 43)
     | (1ULL << 20) | (1ULL << 28) | (1ULL << 36) | (1ULL << 44) | (1ULL << 21) | (1ULL << 29) | (1ULL << 37) | (1ULL << 45);
 

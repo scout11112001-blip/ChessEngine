@@ -45,14 +45,16 @@ std::uint64_t ZobristKey(const Position& position){
 
     if(position.blackEnPassant){
         int enPassantBit = lsb(position.blackEnPassant);
-        if ((position.whitePawns) & ( 1ULL << (enPassantBit - 7)) || (position.whitePawns) & ( 1ULL << (enPassantBit - 9))){
+        if (((position.whitePawns) & ( 1ULL << (enPassantBit - 7))) && (abs((enPassantBit - 7) % 8 - enPassantBit % 8) == 1) ||
+            ((position.whitePawns) & ( 1ULL << (enPassantBit - 9))) && (abs((enPassantBit - 9) % 8 - enPassantBit % 8) == 1)){
             key ^= Random64[772 + (enPassantBit % 8)];
         }
     }
     else{
         if(position.whiteEnPassant){
             int enPassantBit = lsb(position.whiteEnPassant);
-            if ((position.blackPawns) & ( 1ULL << (enPassantBit + 7)) || (position.blackPawns) & ( 1ULL << (enPassantBit + 9))){
+            if (((position.blackPawns) & ( 1ULL << (enPassantBit + 7))) && (abs((enPassantBit + 7) % 8 - enPassantBit % 8) == 1) ||
+                ((position.blackPawns) & ( 1ULL << (enPassantBit + 9))) && (abs((enPassantBit + 9) % 8 - enPassantBit % 8) == 1)){
                 key ^= Random64[772 + (enPassantBit % 8)];
             }
         }

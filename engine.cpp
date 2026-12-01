@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <thread>
 #include "zobrist.h"
+#include <cmath>
 
 int MateCondition(Position& position){
     Bitboard attackingPawn = 0;
@@ -81,9 +82,6 @@ int MateCondition(Position& position){
             pieceMask = (1ULL << rookBit);
             if ((pieceMask & kingFile) &&
                 (RookMovement(rookBit, position.whitePieces, position.blackPieces, true) & position.blackKing)){
-                if (((attackingPawn != 0) + (attackingKnight != 0) + (attackingBishop != 0) + (attackingRook != 0) + (attackingQueen != 0)) == 2){
-                    doubleCheck = true;
-                }
                 attackingRook = (1ULL << rookBit);
                 attackOnFile = true;
                 break;
@@ -95,9 +93,6 @@ int MateCondition(Position& position){
             pieceMask = (1ULL << queenBit);
             if ((pieceMask & kingFile) &&
                 (RookMovement(queenBit, position.whitePieces, position.blackPieces, true) & position.blackKing)){
-                if (((attackingPawn != 0) + (attackingKnight != 0) + (attackingBishop != 0) + (attackingRook != 0) + (attackingQueen != 0)) == 2){
-                    doubleCheck = true;
-                }
                 attackingQueen = (1ULL << queenBit);
                 attackOnFile = true;
                 break;
@@ -111,9 +106,6 @@ int MateCondition(Position& position){
             pieceMask = (1ULL << rookBit);
             if ((pieceMask & kingRank) &&
                 (RookMovement(rookBit, position.whitePieces, position.blackPieces, true) & position.blackKing)){
-                if (((attackingPawn != 0) + (attackingKnight != 0) + (attackingBishop != 0) + (attackingRook != 0) + (attackingQueen != 0)) == 2){
-                    doubleCheck = true;
-                }
                 attackingRook = (1ULL << rookBit);
                 attackOnRank = true;
                 break;
@@ -125,9 +117,6 @@ int MateCondition(Position& position){
             pieceMask = (1ULL << queenBit);
             if ((pieceMask & kingRank) &&
                 (RookMovement(queenBit, position.whitePieces, position.blackPieces, true) & position.blackKing)){
-                if (((attackingPawn != 0) + (attackingKnight != 0) + (attackingBishop != 0) + (attackingRook != 0) + (attackingQueen != 0)) == 2){
-                    doubleCheck = true;
-                }
                 attackingQueen = (1ULL << queenBit);
                 attackOnRank = true;
                 break;
@@ -141,9 +130,6 @@ int MateCondition(Position& position){
             pieceMask = (1ULL << bishopBit);
             if ((pieceMask & kingMainDiagonal) &&
                 (BishopMovement(bishopBit, position.whitePieces, position.blackPieces, true) & position.blackKing)){
-                if (((attackingPawn != 0) + (attackingKnight != 0) + (attackingBishop != 0) + (attackingRook != 0) + (attackingQueen != 0)) == 2){
-                    doubleCheck = true;
-                }
                 attackingBishop = (1ULL << bishopBit);
                 attackOnMainDiagonal = true;
                 break;
@@ -155,9 +141,6 @@ int MateCondition(Position& position){
             pieceMask = (1ULL << queenBit);
             if ((pieceMask & kingMainDiagonal) &&
                 (BishopMovement(queenBit, position.whitePieces, position.blackPieces, true) & position.blackKing)){
-                if (((attackingPawn != 0) + (attackingKnight != 0) + (attackingBishop != 0) + (attackingRook != 0) + (attackingQueen != 0)) == 2){
-                    doubleCheck = true;
-                }
                 attackingQueen = (1ULL << queenBit);
                 attackOnMainDiagonal = true;
                 break;
@@ -171,9 +154,6 @@ int MateCondition(Position& position){
             pieceMask = (1ULL << bishopBit);
             if ((pieceMask & kingAntiDiagonal) &&
                 (BishopMovement(bishopBit, position.whitePieces, position.blackPieces, true) & position.blackKing)){
-                if (((attackingPawn != 0) + (attackingKnight != 0) + (attackingBishop != 0) + (attackingRook != 0) + (attackingQueen != 0)) == 2){
-                    doubleCheck = true;
-                }
                 attackingBishop = (1ULL << bishopBit);
                 attackOnAntiDiagonal = true;
                 break;
@@ -185,14 +165,15 @@ int MateCondition(Position& position){
             pieceMask = (1ULL << queenBit);
             if ((pieceMask & kingAntiDiagonal) &&
                 (BishopMovement(queenBit, position.whitePieces, position.blackPieces, true) & position.blackKing)){
-                if (((attackingPawn != 0) + (attackingKnight != 0) + (attackingBishop != 0) + (attackingRook != 0) + (attackingQueen != 0)) == 2){
-                    doubleCheck = true;
-                }
                 attackingQueen = (1ULL << queenBit);
                 attackOnAntiDiagonal = true;
                 break;
             }
             whiteQueenCheck &= whiteQueenCheck -1;
+        }
+
+        if (((attackingPawn != 0) + (attackingKnight != 0) + (attackingBishop != 0) + (attackingRook != 0) + (attackingQueen != 0)) >= 2){
+            doubleCheck = true;
         }
 
         if (doubleCheck){
@@ -228,44 +209,70 @@ int MateCondition(Position& position){
                     break;
                 }
             }
+            // capture of the checking piece (any direction, any attacker type)
+            int attackingPieceBit = lsb(attackingPieceMask);
+            pair<int, int> attackingCords = BitToCords(attackingPieceBit);
+            Bitboard capturers = 0;
+            Bitboard blackPawnsCapture = position.blackPawns;
+            while (blackPawnsCapture){
+                int capturerBit = lsb(blackPawnsCapture);
+                if (BlackPawnAttacks(capturerBit) & attackingPieceMask) capturers |= (1ULL << capturerBit);
+                blackPawnsCapture &= blackPawnsCapture - 1;
+            }
+            Bitboard blackKnightsCapture = position.blackKnights;
+            while (blackKnightsCapture){
+                int capturerBit = lsb(blackKnightsCapture);
+                if (KnightMovement(capturerBit, position.blackPieces, true) & attackingPieceMask) capturers |= (1ULL << capturerBit);
+                blackKnightsCapture &= blackKnightsCapture - 1;
+            }
+            Bitboard blackBishopsCapture = position.blackBishops;
+            while (blackBishopsCapture){
+                int capturerBit = lsb(blackBishopsCapture);
+                if (BishopMovement(capturerBit, position.blackPieces, position.whitePieces, true) & attackingPieceMask) capturers |= (1ULL << capturerBit);
+                blackBishopsCapture &= blackBishopsCapture - 1;
+            }
+            Bitboard blackRooksCapture = position.blackRooks;
+            while (blackRooksCapture){
+                int capturerBit = lsb(blackRooksCapture);
+                if (RookMovement(capturerBit, position.blackPieces, position.whitePieces, true) & attackingPieceMask) capturers |= (1ULL << capturerBit);
+                blackRooksCapture &= blackRooksCapture - 1;
+            }
+            Bitboard blackQueensCapture = position.blackQueens;
+            while (blackQueensCapture){
+                int capturerBit = lsb(blackQueensCapture);
+                if (QueenMovement(capturerBit, position.blackPieces, position.whitePieces, true) & attackingPieceMask) capturers |= (1ULL << capturerBit);
+                blackQueensCapture &= blackQueensCapture - 1;
+            }
+            while (capturers){
+                int capturerBit = lsb(capturers);
+                pair<int, int> src = BitToCords(capturerBit);
+                DeletePiece(src.first, src.second, position.blackPieces);
+                SetPiece(attackingCords.first, attackingCords.second, position.blackPieces);
+                bool kingSafe = (position.blackKing & WhiteDangerMask(position, attackingPieceBit)) == 0;
+                DeletePiece(attackingCords.first, attackingCords.second, position.blackPieces);
+                SetPiece(src.first, src.second, position.blackPieces);
+                if (kingSafe) return 0;
+                capturers &= capturers - 1;
+            }
             if (attackOnFile){
-                Bitboard blackPawnsCheck = position.blackPawns;
                 Bitboard blackKnightsCheck = position.blackKnights;
                 Bitboard blackBishopsCheck = position.blackBishops;
                 Bitboard blackRooksCheck = position.blackRooks;
                 Bitboard blackQueensCheck = position.blackQueens;
-                Bitboard blackPawnsCheckMoves = 0;
                 Bitboard blackKnightsCheckMoves = 0;
                 Bitboard blackBishopsCheckMoves = 0;
                 Bitboard blackRooksCheckMoves = 0;
                 Bitboard blackQueensCheckMoves = 0;
-                Bitboard blackPawnsCheckAttacks = 0;
                 Bitboard blackKnightsCheckAttacks = 0;
                 Bitboard blackBishopsCheckAttacks = 0;
                 Bitboard blackRooksCheckAttacks = 0;
                 Bitboard blackQueensCheckAttacks = 0;
-                while(blackPawnsCheck){
-                    int pawnCheckBit = lsb(blackPawnsCheck);
-                    blackPawnsCheckAttacks = BlackPawnAttacks(pawnCheckBit);
-                    while(blackPawnsCheckAttacks){
-                        int pawnBit = lsb(blackPawnsCheckAttacks);
-                        Bitboard pawnMask = (1ULL << pawnBit);
-                        if (pawnMask & attackingPieceMask){
-                            return 0;
-                        }
-                        blackPawnsCheckAttacks &= blackPawnsCheckAttacks - 1;
-                    }
-                    blackPawnsCheck &= blackPawnsCheck - 1;
-                }
                 while (blackKnightsCheck) {
                     int knightCheckBit = lsb(blackKnightsCheck);
                     Bitboard blackKnightsCheckMoves = KnightMovement(knightCheckBit, position.blackPieces, true);
                     while (blackKnightsCheckMoves) {
                         int knightBit = lsb(blackKnightsCheckMoves);
                         Bitboard knightMask = (1ULL << knightBit);
-                        if (knightMask & attackingPieceMask){
-                            return 0;
-                        }
                         if ((knightMask & kingFile) && ((knightMask & position.blackPieces) == 0) && ((knightMask & position.whitePieces) == 0)) {
                             pair<int, int> cords = BitToCords(knightBit);
                             pair<int, int> src = BitToCords(knightCheckBit);
@@ -290,9 +297,6 @@ int MateCondition(Position& position){
                     while (blackBishopsCheckMoves) {
                         int bishopBit = lsb(blackBishopsCheckMoves);
                         Bitboard bishopMask = (1ULL << bishopBit);
-                        if (bishopMask & attackingPieceMask){
-                            return 0;
-                        }
                         if ((bishopMask & kingFile) && ((bishopMask & position.blackPieces) == 0) && ((bishopMask & position.whitePieces) == 0)) {
                             pair<int, int> cords = BitToCords(bishopBit);
                             pair<int, int> src = BitToCords(bishopCheckBit);
@@ -317,9 +321,6 @@ int MateCondition(Position& position){
                     while (blackRooksCheckMoves) {
                         int rookBit = lsb(blackRooksCheckMoves);
                         Bitboard rookMask = (1ULL << rookBit);
-                        if (rookMask & attackingPieceMask){
-                            return 0;
-                        }
                         if ((rookMask & kingFile) && ((rookMask & position.blackPieces) == 0) && ((rookMask & position.whitePieces) == 0)) {
                             pair<int, int> cords = BitToCords(rookBit);
                             pair<int, int> src = BitToCords(rookCheckBit);
@@ -344,9 +345,6 @@ int MateCondition(Position& position){
                     while (blackQueensCheckMoves) {
                         int queenBit = lsb(blackQueensCheckMoves);
                         Bitboard queenMask = (1ULL << queenBit);
-                        if (queenMask & attackingPieceMask){
-                            return 0;
-                        }
                         if ((queenMask & kingFile) && ((queenMask & position.blackPieces) == 0) && ((queenMask & position.whitePieces) == 0)) {
                             pair<int, int> cords = BitToCords(queenBit);
                             pair<int, int> src = BitToCords(queenCheckBit);
@@ -377,22 +375,12 @@ int MateCondition(Position& position){
                 Bitboard blackBishopsCheckMoves = 0;
                 Bitboard blackRooksCheckMoves = 0;
                 Bitboard blackQueensCheckMoves = 0;
-                Bitboard blackPawnsCheckAttacks = 0;
                 Bitboard blackKnightsCheckAttacks = 0;
                 Bitboard blackBishopsCheckAttacks = 0;
                 Bitboard blackRooksCheckAttacks = 0;
                 Bitboard blackQueensCheckAttacks = 0;
                 while(blackPawnsCheck){
                     int pawnCheckBit = lsb(blackPawnsCheck);
-                    blackPawnsCheckAttacks = BlackPawnAttacks(pawnCheckBit);
-                    while(blackPawnsCheckAttacks){
-                        int pawnBit = lsb(blackPawnsCheckAttacks);
-                        Bitboard pawnMask = (1ULL << pawnBit);
-                        if (pawnMask & attackingPieceMask){
-                            return 0;
-                        }
-                        blackPawnsCheckAttacks &= blackPawnsCheckAttacks - 1;
-                    }
                     blackPawnsCheckMoves = BlackPawnMovement(pawnCheckBit, position.blackPieces, position.whitePieces, position);
                     while(blackPawnsCheckMoves){
                         int pawnBit = lsb(blackPawnsCheckMoves);
@@ -421,9 +409,6 @@ int MateCondition(Position& position){
                     while (blackKnightsCheckMoves) {
                         int knightBit = lsb(blackKnightsCheckMoves);
                         Bitboard knightMask = (1ULL << knightBit);
-                        if (knightMask & attackingPieceMask){
-                            return 0;
-                        }
                         if ((knightMask & kingRank) && ((knightMask & position.blackPieces) == 0) && ((knightMask & position.whitePieces) == 0)) {
                             pair<int, int> cords = BitToCords(knightBit);
                             pair<int, int> src = BitToCords(knightCheckBit);
@@ -448,9 +433,6 @@ int MateCondition(Position& position){
                     while (blackBishopsCheckMoves) {
                         int bishopBit = lsb(blackBishopsCheckMoves);
                         Bitboard bishopMask = (1ULL << bishopBit);
-                        if (bishopMask & attackingPieceMask){
-                            return 0;
-                        }
                         if ((bishopMask & kingRank) && ((bishopMask & position.blackPieces) == 0) && ((bishopMask & position.whitePieces) == 0)) {
                             pair<int, int> cords = BitToCords(bishopBit);
                             pair<int, int> src = BitToCords(bishopCheckBit);
@@ -475,9 +457,6 @@ int MateCondition(Position& position){
                     while (blackRooksCheckMoves) {
                         int rookBit = lsb(blackRooksCheckMoves);
                         Bitboard rookMask = (1ULL << rookBit);
-                        if (rookMask & attackingPieceMask){
-                            return 0;
-                        }
                         if ((rookMask & kingRank) && ((rookMask & position.blackPieces) == 0) && ((rookMask & position.whitePieces) == 0)) {
                             pair<int, int> cords = BitToCords(rookBit);
                             pair<int, int> src = BitToCords(rookCheckBit);
@@ -502,9 +481,6 @@ int MateCondition(Position& position){
                     while (blackQueensCheckMoves) {
                         int queenBit = lsb(blackQueensCheckMoves);
                         Bitboard queenMask = (1ULL << queenBit);
-                        if (queenMask & attackingPieceMask){
-                            return 0;
-                        }
                         if ((queenMask & kingRank) && ((queenMask & position.blackPieces) == 0) && ((queenMask & position.whitePieces) == 0)) {
                             pair<int, int> cords = BitToCords(queenBit);
                             pair<int, int> src = BitToCords(queenCheckBit);
@@ -535,22 +511,12 @@ int MateCondition(Position& position){
                 Bitboard blackBishopsCheckMoves = 0;
                 Bitboard blackRooksCheckMoves = 0;
                 Bitboard blackQueensCheckMoves = 0;
-                Bitboard blackPawnsCheckAttacks = 0;
                 Bitboard blackKnightsCheckAttacks = 0;
                 Bitboard blackBishopsCheckAttacks = 0;
                 Bitboard blackRooksCheckAttacks = 0;
                 Bitboard blackQueensCheckAttacks = 0;
                 while(blackPawnsCheck){
                     int pawnCheckBit = lsb(blackPawnsCheck);
-                    blackPawnsCheckAttacks = BlackPawnAttacks(pawnCheckBit);
-                    while(blackPawnsCheckAttacks){
-                        int pawnBit = lsb(blackPawnsCheckAttacks);
-                        Bitboard pawnMask = (1ULL << pawnBit);
-                        if (pawnMask & attackingPieceMask){
-                            return 0;
-                        }
-                        blackPawnsCheckAttacks &= blackPawnsCheckAttacks - 1;
-                    }
                     blackPawnsCheckMoves = BlackPawnMovement(pawnCheckBit, position.blackPieces, position.whitePieces, position);
                     while(blackPawnsCheckMoves){
                         int pawnBit = lsb(blackPawnsCheckMoves);
@@ -579,9 +545,6 @@ int MateCondition(Position& position){
                     while (blackKnightsCheckMoves) {
                         int knightBit = lsb(blackKnightsCheckMoves);
                         Bitboard knightMask = (1ULL << knightBit);
-                        if (knightMask & attackingPieceMask){
-                            return 0;
-                        }
                         if ((knightMask & kingMainDiagonal) && ((knightMask & position.blackPieces) == 0) && ((knightMask & position.whitePieces) == 0)) {
                             pair<int, int> cords = BitToCords(knightBit);
                             pair<int, int> src = BitToCords(knightCheckBit);
@@ -606,9 +569,6 @@ int MateCondition(Position& position){
                     while (blackBishopsCheckMoves) {
                         int bishopBit = lsb(blackBishopsCheckMoves);
                         Bitboard bishopMask = (1ULL << bishopBit);
-                        if (bishopMask & attackingPieceMask){
-                            return 0;
-                        }
                         if ((bishopMask & kingMainDiagonal) && ((bishopMask & position.blackPieces) == 0) && ((bishopMask & position.whitePieces) == 0)) {
                             pair<int, int> cords = BitToCords(bishopBit);
                             pair<int, int> src = BitToCords(bishopCheckBit);
@@ -633,9 +593,6 @@ int MateCondition(Position& position){
                     while (blackRooksCheckMoves) {
                         int rookBit = lsb(blackRooksCheckMoves);
                         Bitboard rookMask = (1ULL << rookBit);
-                        if (rookMask & attackingPieceMask){
-                            return 0;
-                        }
                         if ((rookMask & kingMainDiagonal) && ((rookMask & position.blackPieces) == 0) && ((rookMask & position.whitePieces) == 0)) {
                             pair<int, int> cords = BitToCords(rookBit);
                             pair<int, int> src = BitToCords(rookCheckBit);
@@ -660,9 +617,6 @@ int MateCondition(Position& position){
                     while (blackQueensCheckMoves) {
                         int queenBit = lsb(blackQueensCheckMoves);
                         Bitboard queenMask = (1ULL << queenBit);
-                        if (queenMask & attackingPieceMask){
-                            return 0;
-                        }
                         if ((queenMask & kingMainDiagonal) && ((queenMask & position.blackPieces) == 0) && ((queenMask & position.whitePieces) == 0)) {
                             pair<int, int> cords = BitToCords(queenBit);
                             pair<int, int> src = BitToCords(queenCheckBit);
@@ -693,22 +647,12 @@ int MateCondition(Position& position){
                 Bitboard blackBishopsCheckMoves = 0;
                 Bitboard blackRooksCheckMoves = 0;
                 Bitboard blackQueensCheckMoves = 0;
-                Bitboard blackPawnsCheckAttacks = 0;
                 Bitboard blackKnightsCheckAttacks = 0;
                 Bitboard blackBishopsCheckAttacks = 0;
                 Bitboard blackRooksCheckAttacks = 0;
                 Bitboard blackQueensCheckAttacks = 0;
                 while(blackPawnsCheck){
                     int pawnCheckBit = lsb(blackPawnsCheck);
-                    blackPawnsCheckAttacks = BlackPawnAttacks(pawnCheckBit);
-                    while(blackPawnsCheckAttacks){
-                        int pawnBit = lsb(blackPawnsCheckAttacks);
-                        Bitboard pawnMask = (1ULL << pawnBit);
-                        if (pawnMask & attackingPieceMask){
-                            return 0;
-                        }
-                        blackPawnsCheckAttacks &= blackPawnsCheckAttacks - 1;
-                    }
                     blackPawnsCheckMoves = BlackPawnMovement(pawnCheckBit, position.blackPieces, position.whitePieces, position);
                     while(blackPawnsCheckMoves){
                         int pawnBit = lsb(blackPawnsCheckMoves);
@@ -737,9 +681,6 @@ int MateCondition(Position& position){
                     while (blackKnightsCheckMoves) {
                         int knightBit = lsb(blackKnightsCheckMoves);
                         Bitboard knightMask = (1ULL << knightBit);
-                        if (knightMask & attackingPieceMask){
-                            return 0;
-                        }
                         if ((knightMask & kingAntiDiagonal) && ((knightMask & position.blackPieces) == 0) && ((knightMask & position.whitePieces) == 0)) {
                             pair<int, int> cords = BitToCords(knightBit);
                             pair<int, int> src = BitToCords(knightCheckBit);
@@ -764,9 +705,6 @@ int MateCondition(Position& position){
                     while (blackBishopsCheckMoves) {
                         int bishopBit = lsb(blackBishopsCheckMoves);
                         Bitboard bishopMask = (1ULL << bishopBit);
-                        if (bishopMask & attackingPieceMask){
-                            return 0;
-                        }
                         if ((bishopMask & kingAntiDiagonal) && ((bishopMask & position.blackPieces) == 0) && ((bishopMask & position.whitePieces) == 0)) {
                             pair<int, int> cords = BitToCords(bishopBit);
                             pair<int, int> src = BitToCords(bishopCheckBit);
@@ -791,9 +729,6 @@ int MateCondition(Position& position){
                     while (blackRooksCheckMoves) {
                         int rookBit = lsb(blackRooksCheckMoves);
                         Bitboard rookMask = (1ULL << rookBit);
-                        if (rookMask & attackingPieceMask){
-                            return 0;
-                        }
                         if ((rookMask & kingAntiDiagonal) && ((rookMask & position.blackPieces) == 0) && ((rookMask & position.whitePieces) == 0)) {
                             pair<int, int> cords = BitToCords(rookBit);
                             SetPiece(cords.first, cords.second, position.blackPieces);
@@ -815,9 +750,6 @@ int MateCondition(Position& position){
                     while (blackQueensCheckMoves) {
                         int queenBit = lsb(blackQueensCheckMoves);
                         Bitboard queenMask = (1ULL << queenBit);
-                        if (queenMask & attackingPieceMask){
-                            return 0;
-                        }
                         if ((queenMask & kingAntiDiagonal) && ((queenMask & position.blackPieces) == 0) && ((queenMask & position.whitePieces) == 0)) {
                             pair<int, int> cords = BitToCords(queenBit);
                             pair<int, int> src = BitToCords(queenCheckBit);
@@ -898,13 +830,6 @@ int MateCondition(Position& position){
             pieceMask = (1ULL << rookBit);
             if ((pieceMask & kingFile) &&
                 (RookMovement(rookBit, position.blackPieces, position.whitePieces, true) & position.whiteKing)){
-                if (((attackingPawn != 0) +
-                     (attackingKnight != 0) +
-                     (attackingBishop != 0) +
-                     (attackingRook != 0) +
-                     (attackingQueen != 0)) >= 2){
-                    doubleCheck = true;
-                }
                 attackingRook = (1ULL << rookBit);
                 attackOnFile = true;
                 break;
@@ -916,13 +841,6 @@ int MateCondition(Position& position){
             pieceMask = (1ULL << queenBit);
             if ((pieceMask & kingFile) &&
                 (RookMovement(queenBit, position.blackPieces, position.whitePieces, true) & position.whiteKing)){
-                if (((attackingPawn != 0) +
-                     (attackingKnight != 0) +
-                     (attackingBishop != 0) +
-                     (attackingRook != 0) +
-                     (attackingQueen != 0)) >= 2){
-                    doubleCheck = true;
-                }
                 attackingQueen = (1ULL << queenBit);
                 attackOnFile = true;
                 break;
@@ -936,13 +854,6 @@ int MateCondition(Position& position){
             pieceMask = (1ULL << rookBit);
             if ((pieceMask & kingRank) &&
                 (RookMovement(rookBit, position.blackPieces, position.whitePieces, true) & position.whiteKing)){
-                if (((attackingPawn != 0) +
-                     (attackingKnight != 0) +
-                     (attackingBishop != 0) +
-                     (attackingRook != 0) +
-                     (attackingQueen != 0)) >= 2){
-                    doubleCheck = true;
-                }
                 attackingRook = (1ULL << rookBit);
                 attackOnRank = true;
                 break;
@@ -954,13 +865,6 @@ int MateCondition(Position& position){
             pieceMask = (1ULL << queenBit);
             if ((pieceMask & kingRank) &&
                 (RookMovement(queenBit, position.blackPieces, position.whitePieces, true) & position.whiteKing)){
-                if (((attackingPawn != 0) +
-                     (attackingKnight != 0) +
-                     (attackingBishop != 0) +
-                     (attackingRook != 0) +
-                     (attackingQueen != 0)) == 2){
-                    doubleCheck = true;
-                }
                 attackingQueen = (1ULL << queenBit);
                 attackOnRank = true;
                 break;
@@ -974,13 +878,6 @@ int MateCondition(Position& position){
             pieceMask = (1ULL << bishopBit);
             if ((pieceMask & kingMainDiagonal) &&
                 (BishopMovement(bishopBit, position.blackPieces, position.whitePieces, true) & position.whiteKing)){
-                if (((attackingPawn != 0) +
-                     (attackingKnight != 0) +
-                     (attackingBishop != 0) +
-                     (attackingRook != 0) +
-                     (attackingQueen != 0)) >= 2){
-                    doubleCheck = true;
-                }
                 attackingBishop = (1ULL << bishopBit);
                 attackOnMainDiagonal = true;
                 break;
@@ -992,13 +889,6 @@ int MateCondition(Position& position){
             pieceMask = (1ULL << queenBit);
             if ((pieceMask & kingMainDiagonal) &&
                 (BishopMovement(queenBit, position.blackPieces, position.whitePieces, true) & position.whiteKing)){
-                if (((attackingPawn != 0) +
-                     (attackingKnight != 0) +
-                     (attackingBishop != 0) +
-                     (attackingRook != 0) +
-                     (attackingQueen != 0)) >= 2){
-                    doubleCheck = true;
-                }
                 attackingQueen = (1ULL << queenBit);
                 attackOnMainDiagonal = true;
                 break;
@@ -1012,13 +902,6 @@ int MateCondition(Position& position){
             pieceMask = (1ULL << bishopBit);
             if ((pieceMask & kingAntiDiagonal) &&
                 (BishopMovement(bishopBit, position.blackPieces, position.whitePieces, true) & position.whiteKing)){
-                if (((attackingPawn != 0) +
-                     (attackingKnight != 0) +
-                     (attackingBishop != 0) +
-                     (attackingRook != 0) +
-                     (attackingQueen != 0)) >= 2){
-                    doubleCheck = true;
-                }
                 attackingBishop = (1ULL << bishopBit);
                 attackOnAntiDiagonal = true;
                 break;
@@ -1030,18 +913,15 @@ int MateCondition(Position& position){
             pieceMask = (1ULL << queenBit);
             if ((pieceMask & kingAntiDiagonal) &&
                 (BishopMovement(queenBit, position.blackPieces, position.whitePieces, true) & position.whiteKing)){
-                if (((attackingPawn != 0) +
-                     (attackingKnight != 0) +
-                     (attackingBishop != 0) +
-                     (attackingRook != 0) +
-                     (attackingQueen != 0)) >= 2){
-                    doubleCheck = true;
-                }
                 attackingQueen = (1ULL << queenBit);
                 attackOnAntiDiagonal = true;
                 break;
             }
             blackQueenCheck &= blackQueenCheck -1;
+        }
+
+        if (((attackingPawn != 0) + (attackingKnight != 0) + (attackingBishop != 0) + (attackingRook != 0) + (attackingQueen != 0)) >= 2){
+            doubleCheck = true;
         }
 
         if (doubleCheck){
@@ -1053,6 +933,9 @@ int MateCondition(Position& position){
             }
         }
         else{
+            if ((KingMovement(whiteKingBit, position.whitePieces, true, position)) != 0){
+                return 0;
+            }
             Bitboard attackingPieceMask = 0;
             while(true){
                 if (attackingPawn != 0){
@@ -1076,6 +959,51 @@ int MateCondition(Position& position){
                     break;
                 }
             }
+            // capture of the checking piece (any direction, any attacker type)
+            int attackingPieceBit = lsb(attackingPieceMask);
+            pair<int, int> attackingCords = BitToCords(attackingPieceBit);
+            Bitboard capturers = 0;
+            Bitboard whitePawnsCapture = position.whitePawns;
+            while (whitePawnsCapture){
+                int capturerBit = lsb(whitePawnsCapture);
+                if (WhitePawnAttacks(capturerBit) & attackingPieceMask) capturers |= (1ULL << capturerBit);
+                whitePawnsCapture &= whitePawnsCapture - 1;
+            }
+            Bitboard whiteKnightsCapture = position.whiteKnights;
+            while (whiteKnightsCapture){
+                int capturerBit = lsb(whiteKnightsCapture);
+                if (KnightMovement(capturerBit, position.whitePieces, true) & attackingPieceMask) capturers |= (1ULL << capturerBit);
+                whiteKnightsCapture &= whiteKnightsCapture - 1;
+            }
+            Bitboard whiteBishopsCapture = position.whiteBishops;
+            while (whiteBishopsCapture){
+                int capturerBit = lsb(whiteBishopsCapture);
+                if (BishopMovement(capturerBit, position.whitePieces, position.blackPieces, true) & attackingPieceMask) capturers |= (1ULL << capturerBit);
+                whiteBishopsCapture &= whiteBishopsCapture - 1;
+            }
+            Bitboard whiteRooksCapture = position.whiteRooks;
+            while (whiteRooksCapture){
+                int capturerBit = lsb(whiteRooksCapture);
+                if (RookMovement(capturerBit, position.whitePieces, position.blackPieces, true) & attackingPieceMask) capturers |= (1ULL << capturerBit);
+                whiteRooksCapture &= whiteRooksCapture - 1;
+            }
+            Bitboard whiteQueensCapture = position.whiteQueens;
+            while (whiteQueensCapture){
+                int capturerBit = lsb(whiteQueensCapture);
+                if (QueenMovement(capturerBit, position.whitePieces, position.blackPieces, true) & attackingPieceMask) capturers |= (1ULL << capturerBit);
+                whiteQueensCapture &= whiteQueensCapture - 1;
+            }
+            while (capturers){
+                int capturerBit = lsb(capturers);
+                pair<int, int> src = BitToCords(capturerBit);
+                DeletePiece(src.first, src.second, position.whitePieces);
+                SetPiece(attackingCords.first, attackingCords.second, position.whitePieces);
+                bool kingSafe = (position.whiteKing & BlackDangerMask(position, attackingPieceBit)) == 0;
+                DeletePiece(attackingCords.first, attackingCords.second, position.whitePieces);
+                SetPiece(src.first, src.second, position.whitePieces);
+                if (kingSafe) return 0;
+                capturers &= capturers - 1;
+            }
             if (attackOnFile){
                 Bitboard whitePawnsCheck = position.whitePawns;
                 Bitboard whiteKnightsCheck = position.whiteKnights;
@@ -1087,22 +1015,12 @@ int MateCondition(Position& position){
                 Bitboard whiteBishopsCheckMoves = 0;
                 Bitboard whiteRooksCheckMoves = 0;
                 Bitboard whiteQueensCheckMoves = 0;
-                Bitboard whitePawnsCheckAttacks = 0;
                 Bitboard whiteKnightsCheckAttacks = 0;
                 Bitboard whiteBishopsCheckAttacks = 0;
                 Bitboard whiteRooksCheckAttacks = 0;
                 Bitboard whiteQueensCheckAttacks = 0;
                 while(whitePawnsCheck){
                     int pawnCheckBit = lsb(whitePawnsCheck);
-                    whitePawnsCheckAttacks = WhitePawnAttacks(pawnCheckBit);
-                    while(whitePawnsCheckAttacks){
-                        int pawnBit = lsb(whitePawnsCheckAttacks);
-                        Bitboard pawnMask = (1ULL << pawnBit);
-                        if (pawnMask & attackingPieceMask){
-                            return 0;
-                        }
-                        whitePawnsCheckAttacks &= whitePawnsCheckAttacks - 1;
-                    }
                     whitePawnsCheckMoves = WhitePawnMovement(pawnCheckBit, position.blackPieces, position.whitePieces, position);
                     while(whitePawnsCheckMoves){
                         int pawnBit = lsb(whitePawnsCheckMoves);
@@ -1131,9 +1049,6 @@ int MateCondition(Position& position){
                     while (whiteKnightsCheckMoves) {
                         int knightBit = lsb(whiteKnightsCheckMoves);
                         Bitboard knightMask = (1ULL << knightBit);
-                        if (knightMask & attackingPieceMask){
-                            return 0;
-                        }
                         if ((knightMask & kingFile) && ((knightMask & position.whitePieces) == 0)) {
                             pair<int, int> cords = BitToCords(knightBit);
                             pair<int, int> src = BitToCords(knightCheckBit);
@@ -1158,9 +1073,6 @@ int MateCondition(Position& position){
                     while (whiteBishopsCheckMoves) {
                         int bishopBit = lsb(whiteBishopsCheckMoves);
                         Bitboard bishopMask = (1ULL << bishopBit);
-                        if (bishopMask & attackingPieceMask){
-                            return 0;
-                        }
                         if ((bishopMask & kingFile) && ((bishopMask & position.whitePieces) == 0)) {
                             pair<int, int> cords = BitToCords(bishopBit);
                             pair<int, int> src = BitToCords(bishopCheckBit);
@@ -1185,9 +1097,6 @@ int MateCondition(Position& position){
                     while (whiteRooksCheckMoves) {
                         int rookBit = lsb(whiteRooksCheckMoves);
                         Bitboard rookMask = (1ULL << rookBit);
-                        if (rookMask & attackingPieceMask){
-                            return 0;
-                        }
                         if ((rookMask & kingFile) && ((rookMask & position.whitePieces) == 0)) {
                             pair<int, int> cords = BitToCords(rookBit);
                             pair<int, int> src = BitToCords(rookCheckBit);
@@ -1212,9 +1121,6 @@ int MateCondition(Position& position){
                     while (whiteQueensCheckMoves) {
                         int queenBit = lsb(whiteQueensCheckMoves);
                         Bitboard queenMask = (1ULL << queenBit);
-                        if (queenMask & attackingPieceMask){
-                            return 0;
-                        }
                         if ((queenMask & kingFile) && ((queenMask & position.whitePieces) == 0)) {
                             pair<int, int> cords = BitToCords(queenBit);
                             pair<int, int> src = BitToCords(queenCheckBit);
@@ -1245,22 +1151,12 @@ int MateCondition(Position& position){
                 Bitboard whiteBishopsCheckMoves = 0;
                 Bitboard whiteRooksCheckMoves = 0;
                 Bitboard whiteQueensCheckMoves = 0;
-                Bitboard whitePawnsCheckAttacks = 0;
                 Bitboard whiteKnightsCheckAttacks = 0;
                 Bitboard whiteBishopsCheckAttacks = 0;
                 Bitboard whiteRooksCheckAttacks = 0;
                 Bitboard whiteQueensCheckAttacks = 0;
                 while(whitePawnsCheck){
                     int pawnCheckBit = lsb(whitePawnsCheck);
-                    whitePawnsCheckAttacks = WhitePawnAttacks(pawnCheckBit);
-                    while(whitePawnsCheckAttacks){
-                        int pawnBit = lsb(whitePawnsCheckAttacks);
-                        Bitboard pawnMask = (1ULL << pawnBit);
-                        if (pawnMask & attackingPieceMask){
-                            return 0;
-                        }
-                        whitePawnsCheckAttacks &= whitePawnsCheckAttacks - 1;
-                    }
                     whitePawnsCheckMoves = WhitePawnMovement(pawnCheckBit, position.blackPieces, position.whitePieces, position);
                     while(whitePawnsCheckMoves){
                         int pawnBit = lsb(whitePawnsCheckMoves);
@@ -1289,9 +1185,6 @@ int MateCondition(Position& position){
                     while (whiteKnightsCheckMoves) {
                         int knightBit = lsb(whiteKnightsCheckMoves);
                         Bitboard knightMask = (1ULL << knightBit);
-                        if (knightMask & attackingPieceMask){
-                            return 0;
-                        }
                         if ((knightMask & kingRank) && ((knightMask & position.whitePieces) == 0)) {
                             pair<int, int> cords = BitToCords(knightBit);
                             pair<int, int> src = BitToCords(knightCheckBit);
@@ -1316,9 +1209,6 @@ int MateCondition(Position& position){
                     while (whiteBishopsCheckMoves) {
                         int bishopBit = lsb(whiteBishopsCheckMoves);
                         Bitboard bishopMask = (1ULL << bishopBit);
-                        if (bishopMask & attackingPieceMask){
-                            return 0;
-                        }
                         if ((bishopMask & kingRank) && ((bishopMask & position.whitePieces) == 0)) {
                             pair<int, int> cords = BitToCords(bishopBit);
                             pair<int, int> src = BitToCords(bishopCheckBit);
@@ -1343,9 +1233,6 @@ int MateCondition(Position& position){
                     while (whiteRooksCheckMoves) {
                         int rookBit = lsb(whiteRooksCheckMoves);
                         Bitboard rookMask = (1ULL << rookBit);
-                        if (rookMask & attackingPieceMask){
-                            return 0;
-                        }
                         if ((rookMask & kingRank) && ((rookMask & position.whitePieces) == 0)) {
                             pair<int, int> cords = BitToCords(rookBit);
                             pair<int, int> src = BitToCords(rookCheckBit);
@@ -1370,9 +1257,6 @@ int MateCondition(Position& position){
                     while (whiteQueensCheckMoves) {
                         int queenBit = lsb(whiteQueensCheckMoves);
                         Bitboard queenMask = (1ULL << queenBit);
-                        if (queenMask & attackingPieceMask){
-                            return 0;
-                        }
                         if ((queenMask & kingRank) && ((queenMask & position.whitePieces) == 0)) {
                             pair<int, int> cords = BitToCords(queenBit);
                             pair<int, int> src = BitToCords(queenCheckBit);
@@ -1403,22 +1287,12 @@ int MateCondition(Position& position){
                 Bitboard whiteBishopsCheckMoves = 0;
                 Bitboard whiteRooksCheckMoves = 0;
                 Bitboard whiteQueensCheckMoves = 0;
-                Bitboard whitePawnsCheckAttacks = 0;
                 Bitboard whiteKnightsCheckAttacks = 0;
                 Bitboard whiteBishopsCheckAttacks = 0;
                 Bitboard whiteRooksCheckAttacks = 0;
                 Bitboard whiteQueensCheckAttacks = 0;
                 while(whitePawnsCheck){
                     int pawnCheckBit = lsb(whitePawnsCheck);
-                    whitePawnsCheckAttacks = WhitePawnAttacks(pawnCheckBit);
-                    while(whitePawnsCheckAttacks){
-                        int pawnBit = lsb(whitePawnsCheckAttacks);
-                        Bitboard pawnMask = (1ULL << pawnBit);
-                        if (pawnMask & attackingPieceMask){
-                            return 0;
-                        }
-                        whitePawnsCheckAttacks &= whitePawnsCheckAttacks - 1;
-                    }
                     whitePawnsCheckMoves = WhitePawnMovement(pawnCheckBit, position.blackPieces, position.whitePieces, position);
                     while(whitePawnsCheckMoves){
                         int pawnBit = lsb(whitePawnsCheckMoves);
@@ -1447,9 +1321,6 @@ int MateCondition(Position& position){
                     while (whiteKnightsCheckMoves) {
                         int knightBit = lsb(whiteKnightsCheckMoves);
                         Bitboard knightMask = (1ULL << knightBit);
-                        if (knightMask & attackingPieceMask){
-                            return 0;
-                        }
                         if ((knightMask & kingMainDiagonal) && ((knightMask & position.whitePieces) == 0)) {
                             pair<int, int> cords = BitToCords(knightBit);
                             pair<int, int> src = BitToCords(knightCheckBit);
@@ -1474,9 +1345,6 @@ int MateCondition(Position& position){
                     while (whiteBishopsCheckMoves) {
                         int bishopBit = lsb(whiteBishopsCheckMoves);
                         Bitboard bishopMask = (1ULL << bishopBit);
-                        if (bishopMask & attackingPieceMask){
-                            return 0;
-                        }
                         if ((bishopMask & kingMainDiagonal) && ((bishopMask & position.whitePieces) == 0)) {
                             pair<int, int> cords = BitToCords(bishopBit);
                             pair<int, int> src = BitToCords(bishopCheckBit);
@@ -1501,9 +1369,6 @@ int MateCondition(Position& position){
                     while (whiteRooksCheckMoves) {
                         int rookBit = lsb(whiteRooksCheckMoves);
                         Bitboard rookMask = (1ULL << rookBit);
-                        if (rookMask & attackingPieceMask){
-                            return 0;
-                        }
                         if ((rookMask & kingMainDiagonal) && ((rookMask & position.whitePieces) == 0)) {
                             pair<int, int> cords = BitToCords(rookBit);
                             pair<int, int> src = BitToCords(rookCheckBit);
@@ -1528,9 +1393,6 @@ int MateCondition(Position& position){
                     while (whiteQueensCheckMoves) {
                         int queenBit = lsb(whiteQueensCheckMoves);
                         Bitboard queenMask = (1ULL << queenBit);
-                        if (queenMask & attackingPieceMask){
-                            return 0;
-                        }
                         if ((queenMask & kingMainDiagonal) && ((queenMask & position.whitePieces) == 0)) {
                             pair<int, int> cords = BitToCords(queenBit);
                             pair<int, int> src = BitToCords(queenCheckBit);
@@ -1561,22 +1423,12 @@ int MateCondition(Position& position){
                 Bitboard whiteBishopsCheckMoves = 0;
                 Bitboard whiteRooksCheckMoves = 0;
                 Bitboard whiteQueensCheckMoves = 0;
-                Bitboard whitePawnsCheckAttacks = 0;
                 Bitboard whiteKnightsCheckAttacks = 0;
                 Bitboard whiteBishopsCheckAttacks = 0;
                 Bitboard whiteRooksCheckAttacks = 0;
                 Bitboard whiteQueensCheckAttacks = 0;
                 while(whitePawnsCheck){
                     int pawnCheckBit = lsb(whitePawnsCheck);
-                    whitePawnsCheckAttacks = WhitePawnAttacks(pawnCheckBit);
-                    while(whitePawnsCheckAttacks){
-                        int pawnBit = lsb(whitePawnsCheckAttacks);
-                        Bitboard pawnMask = (1ULL << pawnBit);
-                        if (pawnMask & attackingPieceMask){
-                            return 0;
-                        }
-                        whitePawnsCheckAttacks &= whitePawnsCheckAttacks - 1;
-                    }
                     whitePawnsCheckMoves = WhitePawnMovement(pawnCheckBit, position.blackPieces, position.whitePieces, position);
                     while(whitePawnsCheckMoves){
                         int pawnBit = lsb(whitePawnsCheckMoves);
@@ -1605,9 +1457,6 @@ int MateCondition(Position& position){
                     while (whiteKnightsCheckMoves) {
                         int knightBit = lsb(whiteKnightsCheckMoves);
                         Bitboard knightMask = (1ULL << knightBit);
-                        if (knightMask & attackingPieceMask){
-                            return 0;
-                        }
                         if ((knightMask & kingAntiDiagonal) && ((knightMask & position.whitePieces) == 0)) {
                             pair<int, int> cords = BitToCords(knightBit);
                             pair<int, int> src = BitToCords(knightCheckBit);
@@ -1632,9 +1481,6 @@ int MateCondition(Position& position){
                     while (whiteBishopsCheckMoves) {
                         int bishopBit = lsb(whiteBishopsCheckMoves);
                         Bitboard bishopMask = (1ULL << bishopBit);
-                        if (bishopMask & attackingPieceMask){
-                            return 0;
-                        }
                         if ((bishopMask & kingAntiDiagonal) && ((bishopMask & position.whitePieces) == 0)) {
                             pair<int, int> cords = BitToCords(bishopBit);
                             pair<int, int> src = BitToCords(bishopCheckBit);
@@ -1659,9 +1505,6 @@ int MateCondition(Position& position){
                     while (whiteRooksCheckMoves) {
                         int rookBit = lsb(whiteRooksCheckMoves);
                         Bitboard rookMask = (1ULL << rookBit);
-                        if (rookMask & attackingPieceMask){
-                            return 0;
-                        }
                         if ((rookMask & kingAntiDiagonal) && ((rookMask & position.whitePieces) == 0)) {
                             pair<int, int> cords = BitToCords(rookBit);
                             pair<int, int> src = BitToCords(rookCheckBit);
@@ -1686,9 +1529,6 @@ int MateCondition(Position& position){
                     while (whiteQueensCheckMoves) {
                         int queenBit = lsb(whiteQueensCheckMoves);
                         Bitboard queenMask = (1ULL << queenBit);
-                        if (queenMask & attackingPieceMask){
-                            return 0;
-                        }
                         if ((queenMask & kingAntiDiagonal) && ((queenMask & position.whitePieces) == 0)) {
                             pair<int, int> cords = BitToCords(queenBit);
                             pair<int, int> src = BitToCords(queenCheckBit);
@@ -1852,19 +1692,19 @@ float GetEval(Position& position){
 
     while(blackPawnsCheck){
         pieceBit = lsb(blackPawnsCheck);
-        if(pieceBit > 40){
+        if(pieceBit > 47){
             result -= 1;
         }
         else{
-            if(pieceBit > 32){
+            if(pieceBit > 39){
                 result -= 1.2;
             }
             else{
-                if(pieceBit > 24){
+                if(pieceBit > 23){
                     result -= 1.5;
                 }
                 else{
-                    if(pieceBit > 16){
+                    if(pieceBit > 15){
                         result -= 2.0;
                     }
                     else{
@@ -2031,8 +1871,8 @@ void GenerateLegalMoves(Position& position) {
         return (danger & (1ULL << square)) != 0;
     };
     auto tryMove = [&](int from, int to, PieceKind kind) {
-        bool isCapture = white ? ((position.blackPieces & (1ULL << to)) | (position.blackEnPassant & (1ULL << to))) != 0
-                               : ((position.whitePieces & (1ULL << to)) | (position.whiteEnPassant & (1ULL << to))) != 0;
+        bool isCapture = white ? ((position.blackPieces & (1ULL << to)) | (position.blackEnPassant & (1ULL << to) && (kind == PieceKind::Pawn))) != 0
+                               : ((position.whitePieces & (1ULL << to)) | (position.whiteEnPassant & (1ULL << to) && (kind == PieceKind::Pawn))) != 0;
         PieceKind capturedKind = PieceKind::Pawn;
         if (isCapture) {
             if (white) {
@@ -2048,8 +1888,8 @@ void GenerateLegalMoves(Position& position) {
                 else if (position.whiteRooks & (1ULL << to)) capturedKind = PieceKind::Rook;
                 else if (position.whiteQueens & (1ULL << to)) capturedKind = PieceKind::Queen;
             }
-            if (position.blackEnPassant & (1ULL << to)) removeOwnPiece(to - 8, !white, capturedKind);
-            else if (position.whiteEnPassant & (1ULL << to)) removeOwnPiece(to + 8, !white, capturedKind);
+            if (position.blackEnPassant & (1ULL << to) && (kind == PieceKind::Pawn)) removeOwnPiece(to - 8, !white, capturedKind);
+            else if (position.whiteEnPassant & (1ULL << to) && (kind == PieceKind::Pawn)) removeOwnPiece(to + 8, !white, capturedKind);
             else removeOwnPiece(to, !white, capturedKind);
         }
 
@@ -2072,8 +1912,8 @@ void GenerateLegalMoves(Position& position) {
         removeOwnPiece(to, white, kind);
         addOwnPiece(from, white, kind);
         if (isCapture) {
-            if (position.blackEnPassant & (1ULL << to)) addOwnPiece(to - 8, !white, capturedKind);
-            else if (position.whiteEnPassant & (1ULL << to)) addOwnPiece(to + 8, !white, capturedKind);
+            if (position.blackEnPassant & (1ULL << to) && (kind == PieceKind::Pawn)) addOwnPiece(to - 8, !white, capturedKind);
+            else if (position.whiteEnPassant & (1ULL << to) && (kind == PieceKind::Pawn)) addOwnPiece(to + 8, !white, capturedKind);
             else addOwnPiece(to, !white, capturedKind);
         }
 
@@ -2179,7 +2019,9 @@ float AlphaBeta(Position& position, int depth, float alpha, float beta, bool whi
             count(hashBranchHistory.begin(), hashBranchHistory.end(), ZobristKey(position))) >= 2)) return 0;
     if (depth == 0) return GetEval(position);
     GenerateLegalMoves(position);
-    if (position.moveOrder.empty()) return GetEval(position);
+    if (position.moveOrder.empty()){
+        return (abs(GetEval(position)) != 999) ? 0 : GetEval(position);
+    }
     if(position.movesForDraw >= 100) return 0;
     if (white) {
         float maxEval = -INF;
