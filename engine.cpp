@@ -12,8 +12,6 @@ int MateCondition(Position& position){
     Bitboard attackingRook = 0;
     Bitboard attackingBishop = 0;
     Bitboard attackingQueen = 0;
-    int whiteKingBit = lsb(position.whiteKing);
-    int blackKingBit = lsb(position.blackKing);
     Bitboard kingMainDiagonal = 0;
     Bitboard kingAntiDiagonal = 0;
     Bitboard kingFile = 0;
@@ -24,1534 +22,760 @@ int MateCondition(Position& position){
     bool attackOnMainDiagonal = false;
     bool attackOnAntiDiagonal = false;
 
-    if (position.blackKingInCheck){
-        for (Bitboard diagonal:MAIN_DIAGONALS){
-            if (diagonal & position.blackKing){
-                kingMainDiagonal |= diagonal;
-            }
-        }
-        for (Bitboard diagonal:ANTI_DIAGONALS){
-            if (diagonal & position.blackKing){
-                kingAntiDiagonal |= diagonal;
-            }
-        }
-        for (Bitboard file:FILES){
-            if (file & position.blackKing){
-                kingFile |= file;
-            }
-        }
-        for (Bitboard rank:RANKS){
-            if (rank & position.blackKing){
-                kingRank |= rank;
-            }
-        }
+    if (!position.blackKingInCheck && !position.whiteKingInCheck) return 0;
 
-        Bitboard whitePawnCheck = position.whitePawns;
-        while(whitePawnCheck){
-            int pawnBit = lsb(whitePawnCheck);
-            if ((abs((pawnBit % 8) - (blackKingBit % 8)) == 1) &&
-                (((blackKingBit - pawnBit) == 7) ||
-                ((blackKingBit - pawnBit) == 9))){
-                attackingPawn |= (1ULL << pawnBit);
-                break;
-            }
-            whitePawnCheck &= whitePawnCheck -1;
-        }
-        Bitboard whiteKnightCheck = position.whiteKnights;
-        while(whiteKnightCheck){
-            int knightBit = lsb(whiteKnightCheck);
-            if ((abs((knightBit % 8) - (blackKingBit % 8)) <= 2) &&
-                (((knightBit - blackKingBit) == -17) ||
-                ((knightBit - blackKingBit) == -15) ||
-                ((knightBit - blackKingBit) == -10) ||
-                ((knightBit - blackKingBit) == -6) ||
-                ((knightBit - blackKingBit) == 17) ||
-                ((knightBit - blackKingBit) == 15) ||
-                ((knightBit - blackKingBit) == 10) ||
-                ((knightBit - blackKingBit) == 6))){
-                attackingKnight |= (1ULL << knightBit);
-                break;
-            }
-            whiteKnightCheck &= whiteKnightCheck -1;
-        }
-        Bitboard pieceMask = 0;
-        Bitboard whiteRookCheck = position.whiteRooks;
-        Bitboard whiteQueenCheck = position.whiteQueens;
-        while(whiteRookCheck){// FILE
-            int rookBit = lsb(whiteRookCheck);
-            pieceMask = (1ULL << rookBit);
-            if ((pieceMask & kingFile) &&
-                (RookMovement(rookBit, position.whitePieces, position.blackPieces, true) & position.blackKing)){
-                attackingRook = (1ULL << rookBit);
-                attackOnFile = true;
-                break;
-            }
-            whiteRookCheck &= whiteRookCheck -1;
-        }
-        while(whiteQueenCheck){// FILE
-            int queenBit = lsb(whiteQueenCheck);
-            pieceMask = (1ULL << queenBit);
-            if ((pieceMask & kingFile) &&
-                (RookMovement(queenBit, position.whitePieces, position.blackPieces, true) & position.blackKing)){
-                attackingQueen = (1ULL << queenBit);
-                attackOnFile = true;
-                break;
-            }
-            whiteQueenCheck &= whiteQueenCheck -1;
-        }
-        whiteRookCheck = position.whiteRooks;
-        whiteQueenCheck = position.whiteQueens;
-        while(whiteRookCheck){// RANK
-            int rookBit = lsb(whiteRookCheck);
-            pieceMask = (1ULL << rookBit);
-            if ((pieceMask & kingRank) &&
-                (RookMovement(rookBit, position.whitePieces, position.blackPieces, true) & position.blackKing)){
-                attackingRook = (1ULL << rookBit);
-                attackOnRank = true;
-                break;
-            }
-            whiteRookCheck &= whiteRookCheck -1;
-        }
-        while(whiteQueenCheck){// RANK
-            int queenBit = lsb(whiteQueenCheck);
-            pieceMask = (1ULL << queenBit);
-            if ((pieceMask & kingRank) &&
-                (RookMovement(queenBit, position.whitePieces, position.blackPieces, true) & position.blackKing)){
-                attackingQueen = (1ULL << queenBit);
-                attackOnRank = true;
-                break;
-            }
-            whiteQueenCheck &= whiteQueenCheck -1;
-        }
-        Bitboard whiteBishopCheck = position.whiteBishops;
-        whiteQueenCheck = position.whiteQueens;
-        while(whiteBishopCheck){// MAIN_DIAGONAL
-            int bishopBit = lsb(whiteBishopCheck);
-            pieceMask = (1ULL << bishopBit);
-            if ((pieceMask & kingMainDiagonal) &&
-                (BishopMovement(bishopBit, position.whitePieces, position.blackPieces, true) & position.blackKing)){
-                attackingBishop = (1ULL << bishopBit);
-                attackOnMainDiagonal = true;
-                break;
-            }
-            whiteBishopCheck &= whiteBishopCheck -1;
-        }
-        while(whiteQueenCheck){// MAIN_DIAGONAL
-            int queenBit = lsb(whiteQueenCheck);
-            pieceMask = (1ULL << queenBit);
-            if ((pieceMask & kingMainDiagonal) &&
-                (BishopMovement(queenBit, position.whitePieces, position.blackPieces, true) & position.blackKing)){
-                attackingQueen = (1ULL << queenBit);
-                attackOnMainDiagonal = true;
-                break;
-            }
-            whiteQueenCheck &= whiteQueenCheck -1;
-        }
-        whiteBishopCheck = position.whiteBishops;
-        whiteQueenCheck = position.whiteQueens;
-        while(whiteBishopCheck){// ANTI_DIAGONAL
-            int bishopBit = lsb(whiteBishopCheck);
-            pieceMask = (1ULL << bishopBit);
-            if ((pieceMask & kingAntiDiagonal) &&
-                (BishopMovement(bishopBit, position.whitePieces, position.blackPieces, true) & position.blackKing)){
-                attackingBishop = (1ULL << bishopBit);
-                attackOnAntiDiagonal = true;
-                break;
-            }
-            whiteBishopCheck &= whiteBishopCheck -1;
-        }
-        while(whiteQueenCheck){// ANTI_DIAGONAL
-            int queenBit = lsb(whiteQueenCheck);
-            pieceMask = (1ULL << queenBit);
-            if ((pieceMask & kingAntiDiagonal) &&
-                (BishopMovement(queenBit, position.whitePieces, position.blackPieces, true) & position.blackKing)){
-                attackingQueen = (1ULL << queenBit);
-                attackOnAntiDiagonal = true;
-                break;
-            }
-            whiteQueenCheck &= whiteQueenCheck -1;
-        }
+    bool isWhite = !position.blackKingInCheck;
+    Bitboard sameColourPawns = isWhite ? position.whitePawns : position.blackPawns;
+    Bitboard sameColourKnights = isWhite ? position.whiteKnights : position.blackKnights;
+    Bitboard sameColourBishops = isWhite ? position.whiteBishops : position.blackBishops;
+    Bitboard sameColourRooks = isWhite ? position.whiteRooks : position.blackRooks;
+    Bitboard sameColourQueens = isWhite ? position.whiteQueens : position.blackQueens;
+    Bitboard sameColourKing = isWhite ? position.whiteKing : position.blackKing;
+    Bitboard& sameColourPieces = isWhite ? position.whitePieces : position.blackPieces;
+    Bitboard enemyPawns = isWhite ? position.blackPawns : position.whitePawns;
+    Bitboard enemyKnights = isWhite ? position.blackKnights : position.whiteKnights;
+    Bitboard enemyBishops = isWhite ? position.blackBishops : position.whiteBishops;
+    Bitboard enemyRooks = isWhite ? position.blackRooks : position.whiteRooks;
+    Bitboard enemyQueens = isWhite ? position.blackQueens : position.whiteQueens;
+    Bitboard enemyPieces = isWhite ? position.blackPieces : position.whitePieces;
+    Bitboard enemyEnPassant = isWhite ? position.blackEnPassant : position.whiteEnPassant;
+    Bitboard allPieces = sameColourPieces | enemyPieces;
+    int kingBit = lsb(sameColourKing);
+    int moveSgn = isWhite ? 1 : -1;
+    int mateResult = isWhite ? -999 : 999;
 
-        if (((attackingPawn != 0) + (attackingKnight != 0) + (attackingBishop != 0) + (attackingRook != 0) + (attackingQueen != 0)) >= 2){
-            doubleCheck = true;
+    for (Bitboard diagonal:MAIN_DIAGONALS){
+        if (diagonal & sameColourKing){
+            kingMainDiagonal |= diagonal;
         }
+    }
+    for (Bitboard diagonal:ANTI_DIAGONALS){
+        if (diagonal & sameColourKing){
+            kingAntiDiagonal |= diagonal;
+        }
+    }
+    for (Bitboard file:FILES){
+        if (file & sameColourKing){
+            kingFile |= file;
+        }
+    }
+    for (Bitboard rank:RANKS){
+        if (rank & sameColourKing){
+            kingRank |= rank;
+        }
+    }
 
-        if (doubleCheck){
-            if ((KingMovement(blackKingBit, position.blackPieces, false, position)) != 0){
-                return 0;
-            }
-            else{
-                return 999;
-            }
+    Bitboard enemyPawnCheck = enemyPawns;
+    while(enemyPawnCheck){
+        int pawnBit = lsb(enemyPawnCheck);
+        if ((abs((pawnBit % 8) - (kingBit % 8)) == 1) &&
+            (((pawnBit - kingBit) * moveSgn == 7) ||
+            ((pawnBit - kingBit) * moveSgn == 9))){
+            attackingPawn |= (1ULL << pawnBit);
+            break;
+        }
+        enemyPawnCheck &= enemyPawnCheck -1;
+    }
+    Bitboard enemyKnightCheck = enemyKnights;
+    while(enemyKnightCheck){
+        int knightBit = lsb(enemyKnightCheck);
+        if ((abs((knightBit % 8) - (kingBit % 8)) <= 2) &&
+            (((knightBit - kingBit) == -17) ||
+            ((knightBit - kingBit) == -15) ||
+            ((knightBit - kingBit) == -10) ||
+            ((knightBit - kingBit) == -6) ||
+            ((knightBit - kingBit) == 17) ||
+            ((knightBit - kingBit) == 15) ||
+            ((knightBit - kingBit) == 10) ||
+            ((knightBit - kingBit) == 6))){
+            attackingKnight |= (1ULL << knightBit);
+            break;
+        }
+        enemyKnightCheck &= enemyKnightCheck -1;
+    }
+    Bitboard pieceMask = 0;
+    Bitboard enemyRookCheck = enemyRooks;
+    Bitboard enemyQueenCheck = enemyQueens;
+    while(enemyRookCheck){// FILE
+        int rookBit = lsb(enemyRookCheck);
+        pieceMask = (1ULL << rookBit);
+        if ((pieceMask & kingFile) &&
+            (RookMovement(rookBit, enemyPieces, sameColourPieces, true) & sameColourKing)){
+            attackingRook = (1ULL << rookBit);
+            attackOnFile = true;
+            break;
+        }
+        enemyRookCheck &= enemyRookCheck -1;
+    }
+    while(enemyQueenCheck){// FILE
+        int queenBit = lsb(enemyQueenCheck);
+        pieceMask = (1ULL << queenBit);
+        if ((pieceMask & kingFile) &&
+            (RookMovement(queenBit, enemyPieces, sameColourPieces, true) & sameColourKing)){
+            attackingQueen = (1ULL << queenBit);
+            attackOnFile = true;
+            break;
+        }
+        enemyQueenCheck &= enemyQueenCheck -1;
+    }
+    enemyRookCheck = enemyRooks;
+    enemyQueenCheck = enemyQueens;
+    while(enemyRookCheck){// RANK
+        int rookBit = lsb(enemyRookCheck);
+        pieceMask = (1ULL << rookBit);
+        if ((pieceMask & kingRank) &&
+            (RookMovement(rookBit, enemyPieces, sameColourPieces, true) & sameColourKing)){
+            attackingRook = (1ULL << rookBit);
+            attackOnRank = true;
+            break;
+        }
+        enemyRookCheck &= enemyRookCheck -1;
+    }
+    while(enemyQueenCheck){// RANK
+        int queenBit = lsb(enemyQueenCheck);
+        pieceMask = (1ULL << queenBit);
+        if ((pieceMask & kingRank) &&
+            (RookMovement(queenBit, enemyPieces, sameColourPieces, true) & sameColourKing)){
+            attackingQueen = (1ULL << queenBit);
+            attackOnRank = true;
+            break;
+        }
+        enemyQueenCheck &= enemyQueenCheck -1;
+    }
+    Bitboard enemyBishopCheck = enemyBishops;
+    enemyQueenCheck = enemyQueens;
+    while(enemyBishopCheck){// MAIN_DIAGONAL
+        int bishopBit = lsb(enemyBishopCheck);
+        pieceMask = (1ULL << bishopBit);
+        if ((pieceMask & kingMainDiagonal) &&
+            (BishopMovement(bishopBit, enemyPieces, sameColourPieces, true) & sameColourKing)){
+            attackingBishop = (1ULL << bishopBit);
+            attackOnMainDiagonal = true;
+            break;
+        }
+        enemyBishopCheck &= enemyBishopCheck -1;
+    }
+    while(enemyQueenCheck){// MAIN_DIAGONAL
+        int queenBit = lsb(enemyQueenCheck);
+        pieceMask = (1ULL << queenBit);
+        if ((pieceMask & kingMainDiagonal) &&
+            (BishopMovement(queenBit, enemyPieces, sameColourPieces, true) & sameColourKing)){
+            attackingQueen = (1ULL << queenBit);
+            attackOnMainDiagonal = true;
+            break;
+        }
+        enemyQueenCheck &= enemyQueenCheck -1;
+    }
+    enemyBishopCheck = enemyBishops;
+    enemyQueenCheck = enemyQueens;
+    while(enemyBishopCheck){// ANTI_DIAGONAL
+        int bishopBit = lsb(enemyBishopCheck);
+        pieceMask = (1ULL << bishopBit);
+        if ((pieceMask & kingAntiDiagonal) &&
+            (BishopMovement(bishopBit, enemyPieces, sameColourPieces, true) & sameColourKing)){
+            attackingBishop = (1ULL << bishopBit);
+            attackOnAntiDiagonal = true;
+            break;
+        }
+        enemyBishopCheck &= enemyBishopCheck -1;
+    }
+    while(enemyQueenCheck){// ANTI_DIAGONAL
+        int queenBit = lsb(enemyQueenCheck);
+        pieceMask = (1ULL << queenBit);
+        if ((pieceMask & kingAntiDiagonal) &&
+            (BishopMovement(queenBit, enemyPieces, sameColourPieces, true) & sameColourKing)){
+            attackingQueen = (1ULL << queenBit);
+            attackOnAntiDiagonal = true;
+            break;
+        }
+        enemyQueenCheck &= enemyQueenCheck -1;
+    }
+
+    if (((attackingPawn != 0) + (attackingKnight != 0) + (attackingBishop != 0) + (attackingRook != 0) + (attackingQueen != 0)) >= 2){
+        doubleCheck = true;
+    }
+
+    if (doubleCheck){
+        if ((KingMovement(kingBit, isWhite, position)) != 0){
+            return 0;
         }
         else{
-            if (KingMovement(blackKingBit, position.blackPieces, false, position) != 0) return 0;
-            Bitboard attackingPieceMask = 0;
-            while(true){
-                if (attackingPawn != 0){
-                    attackingPieceMask = (1ULL << lsb(attackingPawn));
-                    break;
-                }
-                if (attackingKnight != 0){
-                    attackingPieceMask = (1ULL << lsb(attackingKnight));
-                    break;
-                }
-                if (attackingBishop != 0){
-                    attackingPieceMask = (1ULL << lsb(attackingBishop));
-                    break;
-                }
-                if (attackingRook != 0){
-                    attackingPieceMask = (1ULL << lsb(attackingRook));
-                    break;
-                }
-                if (attackingQueen != 0){
-                    attackingPieceMask = (1ULL << lsb(attackingQueen));
-                    break;
-                }
-            }
-            // capture of the checking piece (any direction, any attacker type)
-            int attackingPieceBit = lsb(attackingPieceMask);
-            pair<int, int> attackingCords = BitToCords(attackingPieceBit);
-            Bitboard capturers = 0;
-            Bitboard blackPawnsCapture = position.blackPawns;
-            while (blackPawnsCapture){
-                int capturerBit = lsb(blackPawnsCapture);
-                if (BlackPawnAttacks(capturerBit) & attackingPieceMask) capturers |= (1ULL << capturerBit);
-                blackPawnsCapture &= blackPawnsCapture - 1;
-            }
-            Bitboard blackKnightsCapture = position.blackKnights;
-            while (blackKnightsCapture){
-                int capturerBit = lsb(blackKnightsCapture);
-                if (KnightMovement(capturerBit, position.blackPieces, true) & attackingPieceMask) capturers |= (1ULL << capturerBit);
-                blackKnightsCapture &= blackKnightsCapture - 1;
-            }
-            Bitboard blackBishopsCapture = position.blackBishops;
-            while (blackBishopsCapture){
-                int capturerBit = lsb(blackBishopsCapture);
-                if (BishopMovement(capturerBit, position.blackPieces, position.whitePieces, true) & attackingPieceMask) capturers |= (1ULL << capturerBit);
-                blackBishopsCapture &= blackBishopsCapture - 1;
-            }
-            Bitboard blackRooksCapture = position.blackRooks;
-            while (blackRooksCapture){
-                int capturerBit = lsb(blackRooksCapture);
-                if (RookMovement(capturerBit, position.blackPieces, position.whitePieces, true) & attackingPieceMask) capturers |= (1ULL << capturerBit);
-                blackRooksCapture &= blackRooksCapture - 1;
-            }
-            Bitboard blackQueensCapture = position.blackQueens;
-            while (blackQueensCapture){
-                int capturerBit = lsb(blackQueensCapture);
-                if (QueenMovement(capturerBit, position.blackPieces, position.whitePieces, true) & attackingPieceMask) capturers |= (1ULL << capturerBit);
-                blackQueensCapture &= blackQueensCapture - 1;
-            }
-            while (capturers){
-                int capturerBit = lsb(capturers);
-                pair<int, int> src = BitToCords(capturerBit);
-                DeletePiece(src.first, src.second, position.blackPieces);
-                SetPiece(attackingCords.first, attackingCords.second, position.blackPieces);
-                bool kingSafe = (position.blackKing & WhiteDangerMask(position, attackingPieceBit)) == 0;
-                DeletePiece(attackingCords.first, attackingCords.second, position.blackPieces);
-                SetPiece(src.first, src.second, position.blackPieces);
-                if (kingSafe) return 0;
-                capturers &= capturers - 1;
-            }
-            if (attackOnFile){
-                Bitboard blackKnightsCheck = position.blackKnights;
-                Bitboard blackBishopsCheck = position.blackBishops;
-                Bitboard blackRooksCheck = position.blackRooks;
-                Bitboard blackQueensCheck = position.blackQueens;
-                Bitboard blackKnightsCheckMoves = 0;
-                Bitboard blackBishopsCheckMoves = 0;
-                Bitboard blackRooksCheckMoves = 0;
-                Bitboard blackQueensCheckMoves = 0;
-                Bitboard blackKnightsCheckAttacks = 0;
-                Bitboard blackBishopsCheckAttacks = 0;
-                Bitboard blackRooksCheckAttacks = 0;
-                Bitboard blackQueensCheckAttacks = 0;
-                while (blackKnightsCheck) {
-                    int knightCheckBit = lsb(blackKnightsCheck);
-                    Bitboard blackKnightsCheckMoves = KnightMovement(knightCheckBit, position.blackPieces, true);
-                    while (blackKnightsCheckMoves) {
-                        int knightBit = lsb(blackKnightsCheckMoves);
-                        Bitboard knightMask = (1ULL << knightBit);
-                        if ((knightMask & kingFile) && ((knightMask & position.blackPieces) == 0) && ((knightMask & position.whitePieces) == 0)) {
-                            pair<int, int> cords = BitToCords(knightBit);
-                            pair<int, int> src = BitToCords(knightCheckBit);
-                            DeletePiece(src.first, src.second, position.blackPieces);
-                            SetPiece(cords.first, cords.second, position.blackPieces);
-                            if (position.blackKing & WhiteDangerMask(position)) {
-                                DeletePiece(cords.first, cords.second, position.blackPieces);
-                                SetPiece(src.first, src.second, position.blackPieces);
-                            } else {
-                                DeletePiece(cords.first, cords.second, position.blackPieces);
-                                SetPiece(src.first, src.second, position.blackPieces);
-                                return 0;
-                            }
-                        }
-                        blackKnightsCheckMoves &= blackKnightsCheckMoves - 1;
-                    }
-                    blackKnightsCheck &= blackKnightsCheck - 1;
-                }
-                while (blackBishopsCheck) {
-                    int bishopCheckBit = lsb(blackBishopsCheck);
-                    Bitboard blackBishopsCheckMoves = BishopMovement(bishopCheckBit, position.blackPieces, position.whitePieces, true);
-                    while (blackBishopsCheckMoves) {
-                        int bishopBit = lsb(blackBishopsCheckMoves);
-                        Bitboard bishopMask = (1ULL << bishopBit);
-                        if ((bishopMask & kingFile) && ((bishopMask & position.blackPieces) == 0) && ((bishopMask & position.whitePieces) == 0)) {
-                            pair<int, int> cords = BitToCords(bishopBit);
-                            pair<int, int> src = BitToCords(bishopCheckBit);
-                            DeletePiece(src.first, src.second, position.blackPieces);
-                            SetPiece(cords.first, cords.second, position.blackPieces);
-                            if (position.blackKing & WhiteDangerMask(position)) {
-                                DeletePiece(cords.first, cords.second, position.blackPieces);
-                                SetPiece(src.first, src.second, position.blackPieces);
-                            } else {
-                                DeletePiece(cords.first, cords.second, position.blackPieces);
-                                SetPiece(src.first, src.second, position.blackPieces);
-                                return 0;
-                            }
-                        }
-                        blackBishopsCheckMoves &= blackBishopsCheckMoves - 1;
-                    }
-                    blackBishopsCheck &= blackBishopsCheck - 1;
-                }
-                while (blackRooksCheck) {
-                    int rookCheckBit = lsb(blackRooksCheck);
-                    Bitboard blackRooksCheckMoves = RookMovement(rookCheckBit, position.blackPieces, position.whitePieces, true);
-                    while (blackRooksCheckMoves) {
-                        int rookBit = lsb(blackRooksCheckMoves);
-                        Bitboard rookMask = (1ULL << rookBit);
-                        if ((rookMask & kingFile) && ((rookMask & position.blackPieces) == 0) && ((rookMask & position.whitePieces) == 0)) {
-                            pair<int, int> cords = BitToCords(rookBit);
-                            pair<int, int> src = BitToCords(rookCheckBit);
-                            DeletePiece(src.first, src.second, position.blackPieces);
-                            SetPiece(cords.first, cords.second, position.blackPieces);
-                            if (position.blackKing & WhiteDangerMask(position)) {
-                                DeletePiece(cords.first, cords.second, position.blackPieces);
-                                SetPiece(src.first, src.second, position.blackPieces);
-                            } else {
-                                DeletePiece(cords.first, cords.second, position.blackPieces);
-                                SetPiece(src.first, src.second, position.blackPieces);
-                                return 0;
-                            }
-                        }
-                        blackRooksCheckMoves &= blackRooksCheckMoves - 1;
-                    }
-                    blackRooksCheck &= blackRooksCheck - 1;
-                }
-                while (blackQueensCheck) {
-                    int queenCheckBit = lsb(blackQueensCheck);
-                    Bitboard blackQueensCheckMoves = QueenMovement(queenCheckBit, position.blackPieces, position.whitePieces, true);
-                    while (blackQueensCheckMoves) {
-                        int queenBit = lsb(blackQueensCheckMoves);
-                        Bitboard queenMask = (1ULL << queenBit);
-                        if ((queenMask & kingFile) && ((queenMask & position.blackPieces) == 0) && ((queenMask & position.whitePieces) == 0)) {
-                            pair<int, int> cords = BitToCords(queenBit);
-                            pair<int, int> src = BitToCords(queenCheckBit);
-                            DeletePiece(src.first, src.second, position.blackPieces);
-                            SetPiece(cords.first, cords.second, position.blackPieces);
-                            if (position.blackKing & WhiteDangerMask(position)) {
-                                DeletePiece(cords.first, cords.second, position.blackPieces);
-                                SetPiece(src.first, src.second, position.blackPieces);
-                            } else {
-                                DeletePiece(cords.first, cords.second, position.blackPieces);
-                                SetPiece(src.first, src.second, position.blackPieces);
-                                return 0;
-                            }
-                        }
-                        blackQueensCheckMoves &= blackQueensCheckMoves - 1;
-                    }
-                    blackQueensCheck &= blackQueensCheck - 1;
-                }
-            }
-            if (attackOnRank){
-                Bitboard blackPawnsCheck = position.blackPawns;
-                Bitboard blackKnightsCheck = position.blackKnights;
-                Bitboard blackBishopsCheck = position.blackBishops;
-                Bitboard blackRooksCheck = position.blackRooks;
-                Bitboard blackQueensCheck = position.blackQueens;
-                Bitboard blackPawnsCheckMoves = 0;
-                Bitboard blackKnightsCheckMoves = 0;
-                Bitboard blackBishopsCheckMoves = 0;
-                Bitboard blackRooksCheckMoves = 0;
-                Bitboard blackQueensCheckMoves = 0;
-                Bitboard blackKnightsCheckAttacks = 0;
-                Bitboard blackBishopsCheckAttacks = 0;
-                Bitboard blackRooksCheckAttacks = 0;
-                Bitboard blackQueensCheckAttacks = 0;
-                while(blackPawnsCheck){
-                    int pawnCheckBit = lsb(blackPawnsCheck);
-                    blackPawnsCheckMoves = BlackPawnMovement(pawnCheckBit, position.blackPieces, position.whitePieces, position);
-                    while(blackPawnsCheckMoves){
-                        int pawnBit = lsb(blackPawnsCheckMoves);
-                        Bitboard pawnMask = (1ULL << pawnBit);
-                        if ((pawnMask & kingRank) && ((pawnMask & position.blackPieces) == 0) && ((pawnMask & position.whitePieces) == 0)){
-                            pair<int, int> cords = BitToCords(pawnBit);
-                            pair<int, int> src = BitToCords(pawnCheckBit);
-                            DeletePiece(src.first, src.second, position.blackPieces);
-                            SetPiece(cords.first, cords.second, position.blackPieces);
-                            if (position.blackKing & WhiteDangerMask(position)) {
-                                DeletePiece(cords.first, cords.second, position.blackPieces);
-                                SetPiece(src.first, src.second, position.blackPieces);
-                            } else {
-                                DeletePiece(cords.first, cords.second, position.blackPieces);
-                                SetPiece(src.first, src.second, position.blackPieces);
-                                return 0;
-                            }
-                        }
-                        blackPawnsCheckMoves &= blackPawnsCheckMoves - 1;
-                    }
-                    blackPawnsCheck &= blackPawnsCheck - 1;
-                }
-                while (blackKnightsCheck) {
-                    int knightCheckBit = lsb(blackKnightsCheck);
-                    Bitboard blackKnightsCheckMoves = KnightMovement(knightCheckBit, position.blackPieces, true);
-                    while (blackKnightsCheckMoves) {
-                        int knightBit = lsb(blackKnightsCheckMoves);
-                        Bitboard knightMask = (1ULL << knightBit);
-                        if ((knightMask & kingRank) && ((knightMask & position.blackPieces) == 0) && ((knightMask & position.whitePieces) == 0)) {
-                            pair<int, int> cords = BitToCords(knightBit);
-                            pair<int, int> src = BitToCords(knightCheckBit);
-                            DeletePiece(src.first, src.second, position.blackPieces);
-                            SetPiece(cords.first, cords.second, position.blackPieces);
-                            if (position.blackKing & WhiteDangerMask(position)) {
-                                DeletePiece(cords.first, cords.second, position.blackPieces);
-                                SetPiece(src.first, src.second, position.blackPieces);
-                            } else {
-                                DeletePiece(cords.first, cords.second, position.blackPieces);
-                                SetPiece(src.first, src.second, position.blackPieces);
-                                return 0;
-                            }
-                        }
-                        blackKnightsCheckMoves &= blackKnightsCheckMoves - 1;
-                    }
-                    blackKnightsCheck &= blackKnightsCheck - 1;
-                }
-                while (blackBishopsCheck) {
-                    int bishopCheckBit = lsb(blackBishopsCheck);
-                    Bitboard blackBishopsCheckMoves = BishopMovement(bishopCheckBit, position.blackPieces, position.whitePieces, true);
-                    while (blackBishopsCheckMoves) {
-                        int bishopBit = lsb(blackBishopsCheckMoves);
-                        Bitboard bishopMask = (1ULL << bishopBit);
-                        if ((bishopMask & kingRank) && ((bishopMask & position.blackPieces) == 0) && ((bishopMask & position.whitePieces) == 0)) {
-                            pair<int, int> cords = BitToCords(bishopBit);
-                            pair<int, int> src = BitToCords(bishopCheckBit);
-                            DeletePiece(src.first, src.second, position.blackPieces);
-                            SetPiece(cords.first, cords.second, position.blackPieces);
-                            if (position.blackKing & WhiteDangerMask(position)) {
-                                DeletePiece(cords.first, cords.second, position.blackPieces);
-                                SetPiece(src.first, src.second, position.blackPieces);
-                            } else {
-                                DeletePiece(cords.first, cords.second, position.blackPieces);
-                                SetPiece(src.first, src.second, position.blackPieces);
-                                return 0;
-                            }
-                        }
-                        blackBishopsCheckMoves &= blackBishopsCheckMoves - 1;
-                    }
-                    blackBishopsCheck &= blackBishopsCheck - 1;
-                }
-                while (blackRooksCheck) {
-                    int rookCheckBit = lsb(blackRooksCheck);
-                    Bitboard blackRooksCheckMoves = RookMovement(rookCheckBit, position.blackPieces, position.whitePieces, true);
-                    while (blackRooksCheckMoves) {
-                        int rookBit = lsb(blackRooksCheckMoves);
-                        Bitboard rookMask = (1ULL << rookBit);
-                        if ((rookMask & kingRank) && ((rookMask & position.blackPieces) == 0) && ((rookMask & position.whitePieces) == 0)) {
-                            pair<int, int> cords = BitToCords(rookBit);
-                            pair<int, int> src = BitToCords(rookCheckBit);
-                            DeletePiece(src.first, src.second, position.blackPieces);
-                            SetPiece(cords.first, cords.second, position.blackPieces);
-                            if (position.blackKing & WhiteDangerMask(position)) {
-                                DeletePiece(cords.first, cords.second, position.blackPieces);
-                                SetPiece(src.first, src.second, position.blackPieces);
-                            } else {
-                                DeletePiece(cords.first, cords.second, position.blackPieces);
-                                SetPiece(src.first, src.second, position.blackPieces);
-                                return 0;
-                            }
-                        }
-                        blackRooksCheckMoves &= blackRooksCheckMoves - 1;
-                    }
-                    blackRooksCheck &= blackRooksCheck - 1;
-                }
-                while (blackQueensCheck) {
-                    int queenCheckBit = lsb(blackQueensCheck);
-                    Bitboard blackQueensCheckMoves = QueenMovement(queenCheckBit, position.blackPieces, position.whitePieces, true);
-                    while (blackQueensCheckMoves) {
-                        int queenBit = lsb(blackQueensCheckMoves);
-                        Bitboard queenMask = (1ULL << queenBit);
-                        if ((queenMask & kingRank) && ((queenMask & position.blackPieces) == 0) && ((queenMask & position.whitePieces) == 0)) {
-                            pair<int, int> cords = BitToCords(queenBit);
-                            pair<int, int> src = BitToCords(queenCheckBit);
-                            DeletePiece(src.first, src.second, position.blackPieces);
-                            SetPiece(cords.first, cords.second, position.blackPieces);
-                            if (position.blackKing & WhiteDangerMask(position)) {
-                                DeletePiece(cords.first, cords.second, position.blackPieces);
-                                SetPiece(src.first, src.second, position.blackPieces);
-                            } else {
-                                DeletePiece(cords.first, cords.second, position.blackPieces);
-                                SetPiece(src.first, src.second, position.blackPieces);
-                                return 0;
-                            }
-                        }
-                        blackQueensCheckMoves &= blackQueensCheckMoves - 1;
-                    }
-                    blackQueensCheck &= blackQueensCheck - 1;
-                }
-            }
-            if (attackOnMainDiagonal){
-                Bitboard blackPawnsCheck = position.blackPawns;
-                Bitboard blackKnightsCheck = position.blackKnights;
-                Bitboard blackBishopsCheck = position.blackBishops;
-                Bitboard blackRooksCheck = position.blackRooks;
-                Bitboard blackQueensCheck = position.blackQueens;
-                Bitboard blackPawnsCheckMoves = 0;
-                Bitboard blackKnightsCheckMoves = 0;
-                Bitboard blackBishopsCheckMoves = 0;
-                Bitboard blackRooksCheckMoves = 0;
-                Bitboard blackQueensCheckMoves = 0;
-                Bitboard blackKnightsCheckAttacks = 0;
-                Bitboard blackBishopsCheckAttacks = 0;
-                Bitboard blackRooksCheckAttacks = 0;
-                Bitboard blackQueensCheckAttacks = 0;
-                while(blackPawnsCheck){
-                    int pawnCheckBit = lsb(blackPawnsCheck);
-                    blackPawnsCheckMoves = BlackPawnMovement(pawnCheckBit, position.blackPieces, position.whitePieces, position);
-                    while(blackPawnsCheckMoves){
-                        int pawnBit = lsb(blackPawnsCheckMoves);
-                        Bitboard pawnMask = (1ULL << pawnBit);
-                        if ((pawnMask & kingMainDiagonal) && ((pawnMask & position.blackPieces) == 0) && ((pawnMask & position.whitePieces) == 0)){
-                            pair<int, int> cords = BitToCords(pawnBit);
-                            pair<int, int> src = BitToCords(pawnCheckBit);
-                            DeletePiece(src.first, src.second, position.blackPieces);
-                            SetPiece(cords.first, cords.second, position.blackPieces);
-                            if (position.blackKing & WhiteDangerMask(position)) {
-                                DeletePiece(cords.first, cords.second, position.blackPieces);
-                                SetPiece(src.first, src.second, position.blackPieces);
-                            } else {
-                                DeletePiece(cords.first, cords.second, position.blackPieces);
-                                SetPiece(src.first, src.second, position.blackPieces);
-                                return 0;
-                            }
-                        }
-                        blackPawnsCheckMoves &= blackPawnsCheckMoves - 1;
-                    }
-                    blackPawnsCheck &= blackPawnsCheck - 1;
-                }
-                while (blackKnightsCheck) {
-                    int knightCheckBit = lsb(blackKnightsCheck);
-                    Bitboard blackKnightsCheckMoves = KnightMovement(knightCheckBit, position.blackPieces, true);
-                    while (blackKnightsCheckMoves) {
-                        int knightBit = lsb(blackKnightsCheckMoves);
-                        Bitboard knightMask = (1ULL << knightBit);
-                        if ((knightMask & kingMainDiagonal) && ((knightMask & position.blackPieces) == 0) && ((knightMask & position.whitePieces) == 0)) {
-                            pair<int, int> cords = BitToCords(knightBit);
-                            pair<int, int> src = BitToCords(knightCheckBit);
-                            DeletePiece(src.first, src.second, position.blackPieces);
-                            SetPiece(cords.first, cords.second, position.blackPieces);
-                            if (position.blackKing & WhiteDangerMask(position)) {
-                                DeletePiece(cords.first, cords.second, position.blackPieces);
-                                SetPiece(src.first, src.second, position.blackPieces);
-                            } else {
-                                DeletePiece(cords.first, cords.second, position.blackPieces);
-                                SetPiece(src.first, src.second, position.blackPieces);
-                                return 0;
-                            }
-                        }
-                        blackKnightsCheckMoves &= blackKnightsCheckMoves - 1;
-                    }
-                    blackKnightsCheck &= blackKnightsCheck - 1;
-                }
-                while (blackBishopsCheck) {
-                    int bishopCheckBit = lsb(blackBishopsCheck);
-                    Bitboard blackBishopsCheckMoves = BishopMovement(bishopCheckBit, position.blackPieces, position.whitePieces, true);
-                    while (blackBishopsCheckMoves) {
-                        int bishopBit = lsb(blackBishopsCheckMoves);
-                        Bitboard bishopMask = (1ULL << bishopBit);
-                        if ((bishopMask & kingMainDiagonal) && ((bishopMask & position.blackPieces) == 0) && ((bishopMask & position.whitePieces) == 0)) {
-                            pair<int, int> cords = BitToCords(bishopBit);
-                            pair<int, int> src = BitToCords(bishopCheckBit);
-                            DeletePiece(src.first, src.second, position.blackPieces);
-                            SetPiece(cords.first, cords.second, position.blackPieces);
-                            if (position.blackKing & WhiteDangerMask(position)) {
-                                DeletePiece(cords.first, cords.second, position.blackPieces);
-                                SetPiece(src.first, src.second, position.blackPieces);
-                            } else {
-                                DeletePiece(cords.first, cords.second, position.blackPieces);
-                                SetPiece(src.first, src.second, position.blackPieces);
-                                return 0;
-                            }
-                        }
-                        blackBishopsCheckMoves &= blackBishopsCheckMoves - 1;
-                    }
-                    blackBishopsCheck &= blackBishopsCheck - 1;
-                }
-                while (blackRooksCheck) {
-                    int rookCheckBit = lsb(blackRooksCheck);
-                    Bitboard blackRooksCheckMoves = RookMovement(rookCheckBit, position.blackPieces, position.whitePieces, true);
-                    while (blackRooksCheckMoves) {
-                        int rookBit = lsb(blackRooksCheckMoves);
-                        Bitboard rookMask = (1ULL << rookBit);
-                        if ((rookMask & kingMainDiagonal) && ((rookMask & position.blackPieces) == 0) && ((rookMask & position.whitePieces) == 0)) {
-                            pair<int, int> cords = BitToCords(rookBit);
-                            pair<int, int> src = BitToCords(rookCheckBit);
-                            DeletePiece(src.first, src.second, position.blackPieces);
-                            SetPiece(cords.first, cords.second, position.blackPieces);
-                            if (position.blackKing & WhiteDangerMask(position)) {
-                                DeletePiece(cords.first, cords.second, position.blackPieces);
-                                SetPiece(src.first, src.second, position.blackPieces);
-                            } else {
-                                DeletePiece(cords.first, cords.second, position.blackPieces);
-                                SetPiece(src.first, src.second, position.blackPieces);
-                                return 0;
-                            }
-                        }
-                        blackRooksCheckMoves &= blackRooksCheckMoves - 1;
-                    }
-                    blackRooksCheck &= blackRooksCheck - 1;
-                }
-                while (blackQueensCheck) {
-                    int queenCheckBit = lsb(blackQueensCheck);
-                    Bitboard blackQueensCheckMoves = QueenMovement(queenCheckBit, position.blackPieces, position.whitePieces, true);
-                    while (blackQueensCheckMoves) {
-                        int queenBit = lsb(blackQueensCheckMoves);
-                        Bitboard queenMask = (1ULL << queenBit);
-                        if ((queenMask & kingMainDiagonal) && ((queenMask & position.blackPieces) == 0) && ((queenMask & position.whitePieces) == 0)) {
-                            pair<int, int> cords = BitToCords(queenBit);
-                            pair<int, int> src = BitToCords(queenCheckBit);
-                            DeletePiece(src.first, src.second, position.blackPieces);
-                            SetPiece(cords.first, cords.second, position.blackPieces);
-                            if (position.blackKing & WhiteDangerMask(position)) {
-                                DeletePiece(cords.first, cords.second, position.blackPieces);
-                                SetPiece(src.first, src.second, position.blackPieces);
-                            } else {
-                                DeletePiece(cords.first, cords.second, position.blackPieces);
-                                SetPiece(src.first, src.second, position.blackPieces);
-                                return 0;
-                            }
-                        }
-                        blackQueensCheckMoves &= blackQueensCheckMoves - 1;
-                    }
-                    blackQueensCheck &= blackQueensCheck - 1;
-                }
-            }
-            if (attackOnAntiDiagonal){
-                Bitboard blackPawnsCheck = position.blackPawns;
-                Bitboard blackKnightsCheck = position.blackKnights;
-                Bitboard blackBishopsCheck = position.blackBishops;
-                Bitboard blackRooksCheck = position.blackRooks;
-                Bitboard blackQueensCheck = position.blackQueens;
-                Bitboard blackPawnsCheckMoves = 0;
-                Bitboard blackKnightsCheckMoves = 0;
-                Bitboard blackBishopsCheckMoves = 0;
-                Bitboard blackRooksCheckMoves = 0;
-                Bitboard blackQueensCheckMoves = 0;
-                Bitboard blackKnightsCheckAttacks = 0;
-                Bitboard blackBishopsCheckAttacks = 0;
-                Bitboard blackRooksCheckAttacks = 0;
-                Bitboard blackQueensCheckAttacks = 0;
-                while(blackPawnsCheck){
-                    int pawnCheckBit = lsb(blackPawnsCheck);
-                    blackPawnsCheckMoves = BlackPawnMovement(pawnCheckBit, position.blackPieces, position.whitePieces, position);
-                    while(blackPawnsCheckMoves){
-                        int pawnBit = lsb(blackPawnsCheckMoves);
-                        Bitboard pawnMask = (1ULL << pawnBit);
-                        if ((pawnMask & kingAntiDiagonal) && ((pawnMask & position.blackPieces) == 0) && ((pawnMask & position.whitePieces) == 0)){
-                            pair<int, int> cords = BitToCords(pawnBit);
-                            pair<int, int> src = BitToCords(pawnCheckBit);
-                            DeletePiece(src.first, src.second, position.blackPieces);
-                            SetPiece(cords.first, cords.second, position.blackPieces);
-                            if (position.blackKing & WhiteDangerMask(position)) {
-                                DeletePiece(cords.first, cords.second, position.blackPieces);
-                                SetPiece(src.first, src.second, position.blackPieces);
-                            } else {
-                                DeletePiece(cords.first, cords.second, position.blackPieces);
-                                SetPiece(src.first, src.second, position.blackPieces);
-                                return 0;
-                            }
-                        }
-                        blackPawnsCheckMoves &= blackPawnsCheckMoves - 1;
-                    }
-                    blackPawnsCheck &= blackPawnsCheck - 1;
-                }
-                while (blackKnightsCheck) {
-                    int knightCheckBit = lsb(blackKnightsCheck);
-                    Bitboard blackKnightsCheckMoves = KnightMovement(knightCheckBit, position.blackPieces, true);
-                    while (blackKnightsCheckMoves) {
-                        int knightBit = lsb(blackKnightsCheckMoves);
-                        Bitboard knightMask = (1ULL << knightBit);
-                        if ((knightMask & kingAntiDiagonal) && ((knightMask & position.blackPieces) == 0) && ((knightMask & position.whitePieces) == 0)) {
-                            pair<int, int> cords = BitToCords(knightBit);
-                            pair<int, int> src = BitToCords(knightCheckBit);
-                            DeletePiece(src.first, src.second, position.blackPieces);
-                            SetPiece(cords.first, cords.second, position.blackPieces);
-                            if (position.blackKing & WhiteDangerMask(position)) {
-                                DeletePiece(cords.first, cords.second, position.blackPieces);
-                                SetPiece(src.first, src.second, position.blackPieces);
-                            } else {
-                                DeletePiece(cords.first, cords.second, position.blackPieces);
-                                SetPiece(src.first, src.second, position.blackPieces);
-                                return 0;
-                            }
-                        }
-                        blackKnightsCheckMoves &= blackKnightsCheckMoves - 1;
-                    }
-                    blackKnightsCheck &= blackKnightsCheck - 1;
-                }
-                while (blackBishopsCheck) {
-                    int bishopCheckBit = lsb(blackBishopsCheck);
-                    Bitboard blackBishopsCheckMoves = BishopMovement(bishopCheckBit, position.blackPieces, position.whitePieces, true);
-                    while (blackBishopsCheckMoves) {
-                        int bishopBit = lsb(blackBishopsCheckMoves);
-                        Bitboard bishopMask = (1ULL << bishopBit);
-                        if ((bishopMask & kingAntiDiagonal) && ((bishopMask & position.blackPieces) == 0) && ((bishopMask & position.whitePieces) == 0)) {
-                            pair<int, int> cords = BitToCords(bishopBit);
-                            pair<int, int> src = BitToCords(bishopCheckBit);
-                            DeletePiece(src.first, src.second, position.blackPieces);
-                            SetPiece(cords.first, cords.second, position.blackPieces);
-                            if (position.blackKing & WhiteDangerMask(position)) {
-                                DeletePiece(cords.first, cords.second, position.blackPieces);
-                                SetPiece(src.first, src.second, position.blackPieces);
-                            } else {
-                                DeletePiece(cords.first, cords.second, position.blackPieces);
-                                SetPiece(src.first, src.second, position.blackPieces);
-                                return 0;
-                            }
-                        }
-                        blackBishopsCheckMoves &= blackBishopsCheckMoves - 1;
-                    }
-                    blackBishopsCheck &= blackBishopsCheck - 1;
-                }
-                while (blackRooksCheck) {
-                    int rookCheckBit = lsb(blackRooksCheck);
-                    Bitboard blackRooksCheckMoves = RookMovement(rookCheckBit, position.blackPieces, position.whitePieces, true);
-                    while (blackRooksCheckMoves) {
-                        int rookBit = lsb(blackRooksCheckMoves);
-                        Bitboard rookMask = (1ULL << rookBit);
-                        if ((rookMask & kingAntiDiagonal) && ((rookMask & position.blackPieces) == 0) && ((rookMask & position.whitePieces) == 0)) {
-                            pair<int, int> cords = BitToCords(rookBit);
-                            SetPiece(cords.first, cords.second, position.blackPieces);
-                            if (position.blackKing & WhiteDangerMask(position)) {
-                                DeletePiece(cords.first, cords.second, position.blackPieces);
-                            }
-                            else {
-                                DeletePiece(cords.first, cords.second, position.blackPieces);
-                                return 0;
-                            }
-                        }
-                        blackRooksCheckMoves &= blackRooksCheckMoves - 1;
-                    }
-                    blackRooksCheck &= blackRooksCheck - 1;
-                }
-                while (blackQueensCheck) {
-                    int queenCheckBit = lsb(blackQueensCheck);
-                    Bitboard blackQueensCheckMoves = QueenMovement(queenCheckBit, position.blackPieces, position.whitePieces, true);
-                    while (blackQueensCheckMoves) {
-                        int queenBit = lsb(blackQueensCheckMoves);
-                        Bitboard queenMask = (1ULL << queenBit);
-                        if ((queenMask & kingAntiDiagonal) && ((queenMask & position.blackPieces) == 0) && ((queenMask & position.whitePieces) == 0)) {
-                            pair<int, int> cords = BitToCords(queenBit);
-                            pair<int, int> src = BitToCords(queenCheckBit);
-                            DeletePiece(src.first, src.second, position.blackPieces);
-                            SetPiece(cords.first, cords.second, position.blackPieces);
-                            if (position.blackKing & WhiteDangerMask(position)) {
-                                DeletePiece(cords.first, cords.second, position.blackPieces);
-                                SetPiece(src.first, src.second, position.blackPieces);
-                            } else {
-                                DeletePiece(cords.first, cords.second, position.blackPieces);
-                                SetPiece(src.first, src.second, position.blackPieces);
-                                return 0;
-                            }
-                        }
-                        blackQueensCheckMoves &= blackQueensCheckMoves - 1;
-                    }
-                    blackQueensCheck &= blackQueensCheck - 1;
-                }
-            }
+            return mateResult;
         }
-        return 999;
     }
-    if (position.whiteKingInCheck){
-        for (Bitboard diagonal:MAIN_DIAGONALS){
-            if (diagonal & position.whiteKing){
-                kingMainDiagonal |= diagonal;
-            }
-        }
-        for (Bitboard diagonal:ANTI_DIAGONALS){
-            if (diagonal & position.whiteKing){
-                kingAntiDiagonal |= diagonal;
-            }
-        }
-        for (Bitboard file:FILES){
-            if (file & position.whiteKing){
-                kingFile |= file;
-            }
-        }
-        for (Bitboard rank:RANKS){
-            if (rank & position.whiteKing){
-                kingRank |= rank;
-            }
-        }
-
-        Bitboard blackPawnCheck = position.blackPawns;
-        while(blackPawnCheck){
-            int pawnBit = lsb(blackPawnCheck);
-            if ((abs((pawnBit % 8) - (whiteKingBit % 8)) == 1) &&
-                (((pawnBit - whiteKingBit) == 7) ||
-                 ((pawnBit - whiteKingBit) == 9))){
-                attackingPawn |= (1ULL << pawnBit);
+    else{
+        if (KingMovement(kingBit, isWhite, position) != 0) return 0;
+        Bitboard attackingPieceMask = 0;
+        while(true){
+            if (attackingPawn != 0){
+                attackingPieceMask = (1ULL << lsb(attackingPawn));
                 break;
             }
-            blackPawnCheck &= blackPawnCheck -1;
-        }
-        Bitboard blackKnightCheck = position.blackKnights;
-        while(blackKnightCheck){
-            int knightBit = lsb(blackKnightCheck);
-            if ((abs((knightBit % 8) - (whiteKingBit % 8)) <= 2) &&
-                (((knightBit - whiteKingBit) == -17) ||
-                 ((knightBit - whiteKingBit) == -15) ||
-                 ((knightBit - whiteKingBit) == -10) ||
-                 ((knightBit - whiteKingBit) == -6) ||
-                 ((knightBit - whiteKingBit) == 17) ||
-                 ((knightBit - whiteKingBit) == 15) ||
-                 ((knightBit - whiteKingBit) == 10) ||
-                 ((knightBit - whiteKingBit) == 6))){
-                attackingKnight |= (1ULL << knightBit);
+            if (attackingKnight != 0){
+                attackingPieceMask = (1ULL << lsb(attackingKnight));
                 break;
             }
-            blackKnightCheck &= blackKnightCheck -1;
-        }
-        Bitboard pieceMask = 0;
-        Bitboard blackRookCheck = position.blackRooks;
-        Bitboard blackQueenCheck = position.blackQueens;
-        while(blackRookCheck){// FILE
-            int rookBit = lsb(blackRookCheck);
-            pieceMask = (1ULL << rookBit);
-            if ((pieceMask & kingFile) &&
-                (RookMovement(rookBit, position.blackPieces, position.whitePieces, true) & position.whiteKing)){
-                attackingRook = (1ULL << rookBit);
-                attackOnFile = true;
+            if (attackingBishop != 0){
+                attackingPieceMask = (1ULL << lsb(attackingBishop));
                 break;
             }
-            blackRookCheck &= blackRookCheck -1;
-        }
-        while(blackQueenCheck){// FILE
-            int queenBit = lsb(blackQueenCheck);
-            pieceMask = (1ULL << queenBit);
-            if ((pieceMask & kingFile) &&
-                (RookMovement(queenBit, position.blackPieces, position.whitePieces, true) & position.whiteKing)){
-                attackingQueen = (1ULL << queenBit);
-                attackOnFile = true;
+            if (attackingRook != 0){
+                attackingPieceMask = (1ULL << lsb(attackingRook));
                 break;
             }
-            blackQueenCheck &= blackQueenCheck -1;
-        }
-        blackRookCheck = position.blackRooks;
-        blackQueenCheck = position.blackQueens;
-        while(blackRookCheck){// RANK
-            int rookBit = lsb(blackRookCheck);
-            pieceMask = (1ULL << rookBit);
-            if ((pieceMask & kingRank) &&
-                (RookMovement(rookBit, position.blackPieces, position.whitePieces, true) & position.whiteKing)){
-                attackingRook = (1ULL << rookBit);
-                attackOnRank = true;
+            if (attackingQueen != 0){
+                attackingPieceMask = (1ULL << lsb(attackingQueen));
                 break;
             }
-            blackRookCheck &= blackRookCheck -1;
         }
-        while(blackQueenCheck){// RANK
-            int queenBit = lsb(blackQueenCheck);
-            pieceMask = (1ULL << queenBit);
-            if ((pieceMask & kingRank) &&
-                (RookMovement(queenBit, position.blackPieces, position.whitePieces, true) & position.whiteKing)){
-                attackingQueen = (1ULL << queenBit);
-                attackOnRank = true;
-                break;
+        int attackingPieceBit = lsb(attackingPieceMask);
+        pair<int, int> attackingCords = BitToCords(attackingPieceBit);
+        pair<int, int> attackingCordsEnPassant = attackingCords;
+        Bitboard capturers = 0;
+        Bitboard pawnsCapture = sameColourPawns;
+        while (pawnsCapture){
+            int capturerBit = lsb(pawnsCapture);
+            if (PawnAttacks(capturerBit, isWhite) & attackingPieceMask) capturers |= (1ULL << capturerBit);
+            if ((attackingPawn != 0) && (PawnAttacks(capturerBit, isWhite) & enemyEnPassant)){
+                capturers |= (1ULL << capturerBit);
+                int attakingEnPasantBit = lsb(enemyEnPassant);
+                attackingCordsEnPassant = BitToCords(attakingEnPasantBit);
             }
-            blackQueenCheck &= blackQueenCheck -1;
+            pawnsCapture &= pawnsCapture - 1;
         }
-        Bitboard blackBishopCheck = position.blackBishops;
-        blackQueenCheck = position.blackQueens;
-        while(blackBishopCheck){// MAIN_DIAGONAL
-            int bishopBit = lsb(blackBishopCheck);
-            pieceMask = (1ULL << bishopBit);
-            if ((pieceMask & kingMainDiagonal) &&
-                (BishopMovement(bishopBit, position.blackPieces, position.whitePieces, true) & position.whiteKing)){
-                attackingBishop = (1ULL << bishopBit);
-                attackOnMainDiagonal = true;
-                break;
-            }
-            blackBishopCheck &= blackBishopCheck -1;
+        Bitboard knightsCapture = sameColourKnights;
+        while (knightsCapture){
+            int capturerBit = lsb(knightsCapture);
+            if (KnightMovement(capturerBit, sameColourPieces, true) & attackingPieceMask) capturers |= (1ULL << capturerBit);
+            knightsCapture &= knightsCapture - 1;
         }
-        while(blackQueenCheck){// MAIN_DIAGONAL
-            int queenBit = lsb(blackQueenCheck);
-            pieceMask = (1ULL << queenBit);
-            if ((pieceMask & kingMainDiagonal) &&
-                (BishopMovement(queenBit, position.blackPieces, position.whitePieces, true) & position.whiteKing)){
-                attackingQueen = (1ULL << queenBit);
-                attackOnMainDiagonal = true;
-                break;
-            }
-            blackQueenCheck &= blackQueenCheck -1;
+        Bitboard bishopsCapture = sameColourBishops;
+        while (bishopsCapture){
+            int capturerBit = lsb(bishopsCapture);
+            if (BishopMovement(capturerBit, sameColourPieces, enemyPieces, true) & attackingPieceMask) capturers |= (1ULL << capturerBit);
+            bishopsCapture &= bishopsCapture - 1;
         }
-        blackBishopCheck = position.blackBishops;
-        blackQueenCheck = position.blackQueens;
-        while(blackBishopCheck){// ANTI_DIAGONAL
-            int bishopBit = lsb(blackBishopCheck);
-            pieceMask = (1ULL << bishopBit);
-            if ((pieceMask & kingAntiDiagonal) &&
-                (BishopMovement(bishopBit, position.blackPieces, position.whitePieces, true) & position.whiteKing)){
-                attackingBishop = (1ULL << bishopBit);
-                attackOnAntiDiagonal = true;
-                break;
-            }
-            blackBishopCheck &= blackBishopCheck -1;
+        Bitboard rooksCapture = sameColourRooks;
+        while (rooksCapture){
+            int capturerBit = lsb(rooksCapture);
+            if (RookMovement(capturerBit, sameColourPieces, enemyPieces, true) & attackingPieceMask) capturers |= (1ULL << capturerBit);
+            rooksCapture &= rooksCapture - 1;
         }
-        while(blackQueenCheck){// ANTI_DIAGONAL
-            int queenBit = lsb(blackQueenCheck);
-            pieceMask = (1ULL << queenBit);
-            if ((pieceMask & kingAntiDiagonal) &&
-                (BishopMovement(queenBit, position.blackPieces, position.whitePieces, true) & position.whiteKing)){
-                attackingQueen = (1ULL << queenBit);
-                attackOnAntiDiagonal = true;
-                break;
-            }
-            blackQueenCheck &= blackQueenCheck -1;
+        Bitboard queensCapture = sameColourQueens;
+        while (queensCapture){
+            int capturerBit = lsb(queensCapture);
+            if (QueenMovement(capturerBit, sameColourPieces, enemyPieces, true) & attackingPieceMask) capturers |= (1ULL << capturerBit);
+            queensCapture &= queensCapture - 1;
         }
-
-        if (((attackingPawn != 0) + (attackingKnight != 0) + (attackingBishop != 0) + (attackingRook != 0) + (attackingQueen != 0)) >= 2){
-            doubleCheck = true;
-        }
-
-        if (doubleCheck){
-            if ((KingMovement(whiteKingBit, position.whitePieces, true, position)) != 0){
-                return 0;
-            }
-            else{
-                return -999;
-            }
-        }
-        else{
-            if ((KingMovement(whiteKingBit, position.whitePieces, true, position)) != 0){
-                return 0;
-            }
-            Bitboard attackingPieceMask = 0;
-            while(true){
-                if (attackingPawn != 0){
-                    attackingPieceMask = (1ULL << lsb(attackingPawn));
-                    break;
-                }
-                if (attackingKnight != 0){
-                    attackingPieceMask = (1ULL << lsb(attackingKnight));
-                    break;
-                }
-                if (attackingBishop != 0){
-                    attackingPieceMask = (1ULL << lsb(attackingBishop));
-                    break;
-                }
-                if (attackingRook != 0){
-                    attackingPieceMask = (1ULL << lsb(attackingRook));
-                    break;
-                }
-                if (attackingQueen != 0){
-                    attackingPieceMask = (1ULL << lsb(attackingQueen));
-                    break;
-                }
-            }
-            // capture of the checking piece (any direction, any attacker type)
-            int attackingPieceBit = lsb(attackingPieceMask);
-            pair<int, int> attackingCords = BitToCords(attackingPieceBit);
-            Bitboard capturers = 0;
-            Bitboard whitePawnsCapture = position.whitePawns;
-            while (whitePawnsCapture){
-                int capturerBit = lsb(whitePawnsCapture);
-                if (WhitePawnAttacks(capturerBit) & attackingPieceMask) capturers |= (1ULL << capturerBit);
-                whitePawnsCapture &= whitePawnsCapture - 1;
-            }
-            Bitboard whiteKnightsCapture = position.whiteKnights;
-            while (whiteKnightsCapture){
-                int capturerBit = lsb(whiteKnightsCapture);
-                if (KnightMovement(capturerBit, position.whitePieces, true) & attackingPieceMask) capturers |= (1ULL << capturerBit);
-                whiteKnightsCapture &= whiteKnightsCapture - 1;
-            }
-            Bitboard whiteBishopsCapture = position.whiteBishops;
-            while (whiteBishopsCapture){
-                int capturerBit = lsb(whiteBishopsCapture);
-                if (BishopMovement(capturerBit, position.whitePieces, position.blackPieces, true) & attackingPieceMask) capturers |= (1ULL << capturerBit);
-                whiteBishopsCapture &= whiteBishopsCapture - 1;
-            }
-            Bitboard whiteRooksCapture = position.whiteRooks;
-            while (whiteRooksCapture){
-                int capturerBit = lsb(whiteRooksCapture);
-                if (RookMovement(capturerBit, position.whitePieces, position.blackPieces, true) & attackingPieceMask) capturers |= (1ULL << capturerBit);
-                whiteRooksCapture &= whiteRooksCapture - 1;
-            }
-            Bitboard whiteQueensCapture = position.whiteQueens;
-            while (whiteQueensCapture){
-                int capturerBit = lsb(whiteQueensCapture);
-                if (QueenMovement(capturerBit, position.whitePieces, position.blackPieces, true) & attackingPieceMask) capturers |= (1ULL << capturerBit);
-                whiteQueensCapture &= whiteQueensCapture - 1;
-            }
-            while (capturers){
-                int capturerBit = lsb(capturers);
-                pair<int, int> src = BitToCords(capturerBit);
-                DeletePiece(src.first, src.second, position.whitePieces);
-                SetPiece(attackingCords.first, attackingCords.second, position.whitePieces);
-                bool kingSafe = (position.whiteKing & BlackDangerMask(position, attackingPieceBit)) == 0;
-                DeletePiece(attackingCords.first, attackingCords.second, position.whitePieces);
-                SetPiece(src.first, src.second, position.whitePieces);
+        while (capturers){
+            int capturerBit = lsb(capturers);
+            pair<int, int> src = BitToCords(capturerBit);
+            Bitboard capturerMask = 0;
+            capturerMask |= (1ULL << capturerBit);
+            DeletePiece(src.first, src.second, sameColourPieces);
+            SetPiece(attackingCords.first, attackingCords.second, sameColourPieces);
+            bool kingSafe = (sameColourKing & DangerMask(position, !isWhite, attackingPieceBit)) == 0;
+            DeletePiece(attackingCords.first, attackingCords.second, sameColourPieces);
+            SetPiece(src.first, src.second, sameColourPieces);
+            if (kingSafe) return 0;
+            if (capturerMask & sameColourPawns){
+                DeletePiece(src.first, src.second, sameColourPieces);
+                SetPiece(attackingCordsEnPassant.first, attackingCordsEnPassant.second, sameColourPieces);
+                kingSafe = (sameColourKing & DangerMask(position, !isWhite, attackingPieceBit)) == 0;
+                DeletePiece(attackingCordsEnPassant.first, attackingCordsEnPassant.second, sameColourPieces);
+                SetPiece(src.first, src.second, sameColourPieces);
                 if (kingSafe) return 0;
-                capturers &= capturers - 1;
             }
-            if (attackOnFile){
-                Bitboard whitePawnsCheck = position.whitePawns;
-                Bitboard whiteKnightsCheck = position.whiteKnights;
-                Bitboard whiteBishopsCheck = position.whiteBishops;
-                Bitboard whiteRooksCheck = position.whiteRooks;
-                Bitboard whiteQueensCheck = position.whiteQueens;
-                Bitboard whitePawnsCheckMoves = 0;
-                Bitboard whiteKnightsCheckMoves = 0;
-                Bitboard whiteBishopsCheckMoves = 0;
-                Bitboard whiteRooksCheckMoves = 0;
-                Bitboard whiteQueensCheckMoves = 0;
-                Bitboard whiteKnightsCheckAttacks = 0;
-                Bitboard whiteBishopsCheckAttacks = 0;
-                Bitboard whiteRooksCheckAttacks = 0;
-                Bitboard whiteQueensCheckAttacks = 0;
-                while(whitePawnsCheck){
-                    int pawnCheckBit = lsb(whitePawnsCheck);
-                    whitePawnsCheckMoves = WhitePawnMovement(pawnCheckBit, position.blackPieces, position.whitePieces, position);
-                    while(whitePawnsCheckMoves){
-                        int pawnBit = lsb(whitePawnsCheckMoves);
-                        Bitboard pawnMask = (1ULL << pawnBit);
-                        if ((pawnMask & kingFile) && ((pawnMask & position.whitePieces) == 0)){
-                            pair<int, int> cords = BitToCords(pawnBit);
-                            pair<int, int> src = BitToCords(pawnCheckBit);
-                            DeletePiece(src.first, src.second, position.whitePieces);
-                            SetPiece(cords.first, cords.second, position.whitePieces);
-                            if (position.whiteKing & BlackDangerMask(position)) {
-                                DeletePiece(cords.first, cords.second, position.whitePieces);
-                                SetPiece(src.first, src.second, position.whitePieces);
-                            } else {
-                                DeletePiece(cords.first, cords.second, position.whitePieces);
-                                SetPiece(src.first, src.second, position.whitePieces);
-                                return 0;
-                            }
+            capturers &= capturers - 1;
+        }
+        if (attackOnFile){
+            Bitboard knightsCheck = sameColourKnights;
+            Bitboard bishopsCheck = sameColourBishops;
+            Bitboard rooksCheck = sameColourRooks;
+            Bitboard queensCheck = sameColourQueens;
+            while (knightsCheck) {
+                int knightCheckBit = lsb(knightsCheck);
+                Bitboard knightsCheckMoves = KnightMovement(knightCheckBit, sameColourPieces, true);
+                while (knightsCheckMoves) {
+                    int knightBit = lsb(knightsCheckMoves);
+                    Bitboard knightMask = (1ULL << knightBit);
+                    if ((knightMask & kingFile) && ((knightMask & allPieces) == 0)) {
+                        pair<int, int> cords = BitToCords(knightBit);
+                        pair<int, int> src = BitToCords(knightCheckBit);
+                        DeletePiece(src.first, src.second, sameColourPieces);
+                        SetPiece(cords.first, cords.second, sameColourPieces);
+                        if (sameColourKing & DangerMask(position, !isWhite)) {
+                            DeletePiece(cords.first, cords.second, sameColourPieces);
+                            SetPiece(src.first, src.second, sameColourPieces);
+                        } else {
+                            DeletePiece(cords.first, cords.second, sameColourPieces);
+                            SetPiece(src.first, src.second, sameColourPieces);
+                            return 0;
                         }
-                        whitePawnsCheckMoves &= whitePawnsCheckMoves - 1;
                     }
-                    whitePawnsCheck &= whitePawnsCheck - 1;
+                    knightsCheckMoves &= knightsCheckMoves - 1;
                 }
-                while (whiteKnightsCheck) {
-                    int knightCheckBit = lsb(whiteKnightsCheck);
-                    Bitboard whiteKnightsCheckMoves = KnightMovement(knightCheckBit, position.whitePieces, true);
-                    while (whiteKnightsCheckMoves) {
-                        int knightBit = lsb(whiteKnightsCheckMoves);
-                        Bitboard knightMask = (1ULL << knightBit);
-                        if ((knightMask & kingFile) && ((knightMask & position.whitePieces) == 0)) {
-                            pair<int, int> cords = BitToCords(knightBit);
-                            pair<int, int> src = BitToCords(knightCheckBit);
-                            DeletePiece(src.first, src.second, position.whitePieces);
-                            SetPiece(cords.first, cords.second, position.whitePieces);
-                            if (position.whiteKing & BlackDangerMask(position)) {
-                                DeletePiece(cords.first, cords.second, position.whitePieces);
-                                SetPiece(src.first, src.second, position.whitePieces);
-                            } else {
-                                DeletePiece(cords.first, cords.second, position.whitePieces);
-                                SetPiece(src.first, src.second, position.whitePieces);
-                                return 0;
-                            }
-                        }
-                        whiteKnightsCheckMoves &= whiteKnightsCheckMoves - 1;
-                    }
-                    whiteKnightsCheck &= whiteKnightsCheck - 1;
-                }
-                while (whiteBishopsCheck) {
-                    int bishopCheckBit = lsb(whiteBishopsCheck);
-                    Bitboard whiteBishopsCheckMoves = BishopMovement(bishopCheckBit, position.whitePieces, position.blackPieces, true);
-                    while (whiteBishopsCheckMoves) {
-                        int bishopBit = lsb(whiteBishopsCheckMoves);
-                        Bitboard bishopMask = (1ULL << bishopBit);
-                        if ((bishopMask & kingFile) && ((bishopMask & position.whitePieces) == 0)) {
-                            pair<int, int> cords = BitToCords(bishopBit);
-                            pair<int, int> src = BitToCords(bishopCheckBit);
-                            DeletePiece(src.first, src.second, position.whitePieces);
-                            SetPiece(cords.first, cords.second, position.whitePieces);
-                            if (position.whiteKing & BlackDangerMask(position)) {
-                                DeletePiece(cords.first, cords.second, position.whitePieces);
-                                SetPiece(src.first, src.second, position.whitePieces);
-                            } else {
-                                DeletePiece(cords.first, cords.second, position.whitePieces);
-                                SetPiece(src.first, src.second, position.whitePieces);
-                                return 0;
-                            }
-                        }
-                        whiteBishopsCheckMoves &= whiteBishopsCheckMoves - 1;
-                    }
-                    whiteBishopsCheck &= whiteBishopsCheck - 1;
-                }
-                while (whiteRooksCheck) {
-                    int rookCheckBit = lsb(whiteRooksCheck);
-                    Bitboard whiteRooksCheckMoves = RookMovement(rookCheckBit, position.whitePieces, position.blackPieces, true);
-                    while (whiteRooksCheckMoves) {
-                        int rookBit = lsb(whiteRooksCheckMoves);
-                        Bitboard rookMask = (1ULL << rookBit);
-                        if ((rookMask & kingFile) && ((rookMask & position.whitePieces) == 0)) {
-                            pair<int, int> cords = BitToCords(rookBit);
-                            pair<int, int> src = BitToCords(rookCheckBit);
-                            DeletePiece(src.first, src.second, position.whitePieces);
-                            SetPiece(cords.first, cords.second, position.whitePieces);
-                            if (position.whiteKing & BlackDangerMask(position)) {
-                                DeletePiece(cords.first, cords.second, position.whitePieces);
-                                SetPiece(src.first, src.second, position.whitePieces);
-                            } else {
-                                DeletePiece(cords.first, cords.second, position.whitePieces);
-                                SetPiece(src.first, src.second, position.whitePieces);
-                                return 0;
-                            }
-                        }
-                        whiteRooksCheckMoves &= whiteRooksCheckMoves - 1;
-                    }
-                    whiteRooksCheck &= whiteRooksCheck - 1;
-                }
-                while (whiteQueensCheck) {
-                    int queenCheckBit = lsb(whiteQueensCheck);
-                    Bitboard whiteQueensCheckMoves = QueenMovement(queenCheckBit, position.whitePieces, position.blackPieces, true);
-                    while (whiteQueensCheckMoves) {
-                        int queenBit = lsb(whiteQueensCheckMoves);
-                        Bitboard queenMask = (1ULL << queenBit);
-                        if ((queenMask & kingFile) && ((queenMask & position.whitePieces) == 0)) {
-                            pair<int, int> cords = BitToCords(queenBit);
-                            pair<int, int> src = BitToCords(queenCheckBit);
-                            DeletePiece(src.first, src.second, position.whitePieces);
-                            SetPiece(cords.first, cords.second, position.whitePieces);
-                            if (position.whiteKing & BlackDangerMask(position)) {
-                                DeletePiece(cords.first, cords.second, position.whitePieces);
-                                SetPiece(src.first, src.second, position.whitePieces);
-                            } else {
-                                DeletePiece(cords.first, cords.second, position.whitePieces);
-                                SetPiece(src.first, src.second, position.whitePieces);
-                                return 0;
-                            }
-                        }
-                        whiteQueensCheckMoves &= whiteQueensCheckMoves - 1;
-                    }
-                    whiteQueensCheck &= whiteQueensCheck - 1;
-                }
+                knightsCheck &= knightsCheck - 1;
             }
-            if (attackOnRank){
-                Bitboard whitePawnsCheck = position.whitePawns;
-                Bitboard whiteKnightsCheck = position.whiteKnights;
-                Bitboard whiteBishopsCheck = position.whiteBishops;
-                Bitboard whiteRooksCheck = position.whiteRooks;
-                Bitboard whiteQueensCheck = position.whiteQueens;
-                Bitboard whitePawnsCheckMoves = 0;
-                Bitboard whiteKnightsCheckMoves = 0;
-                Bitboard whiteBishopsCheckMoves = 0;
-                Bitboard whiteRooksCheckMoves = 0;
-                Bitboard whiteQueensCheckMoves = 0;
-                Bitboard whiteKnightsCheckAttacks = 0;
-                Bitboard whiteBishopsCheckAttacks = 0;
-                Bitboard whiteRooksCheckAttacks = 0;
-                Bitboard whiteQueensCheckAttacks = 0;
-                while(whitePawnsCheck){
-                    int pawnCheckBit = lsb(whitePawnsCheck);
-                    whitePawnsCheckMoves = WhitePawnMovement(pawnCheckBit, position.blackPieces, position.whitePieces, position);
-                    while(whitePawnsCheckMoves){
-                        int pawnBit = lsb(whitePawnsCheckMoves);
-                        Bitboard pawnMask = (1ULL << pawnBit);
-                        if ((pawnMask & kingRank) && ((pawnMask & position.whitePieces) == 0)){
-                            pair<int, int> cords = BitToCords(pawnBit);
-                            pair<int, int> src = BitToCords(pawnCheckBit);
-                            DeletePiece(src.first, src.second, position.whitePieces);
-                            SetPiece(cords.first, cords.second, position.whitePieces);
-                            if (position.whiteKing & BlackDangerMask(position)) {
-                                DeletePiece(cords.first, cords.second, position.whitePieces);
-                                SetPiece(src.first, src.second, position.whitePieces);
-                            } else {
-                                DeletePiece(cords.first, cords.second, position.whitePieces);
-                                SetPiece(src.first, src.second, position.whitePieces);
-                                return 0;
-                            }
+            while (bishopsCheck) {
+                int bishopCheckBit = lsb(bishopsCheck);
+                Bitboard bishopsCheckMoves = BishopMovement(bishopCheckBit, sameColourPieces, enemyPieces, true);
+                while (bishopsCheckMoves) {
+                    int bishopBit = lsb(bishopsCheckMoves);
+                    Bitboard bishopMask = (1ULL << bishopBit);
+                    if ((bishopMask & kingFile) && ((bishopMask & allPieces) == 0)) {
+                        pair<int, int> cords = BitToCords(bishopBit);
+                        pair<int, int> src = BitToCords(bishopCheckBit);
+                        DeletePiece(src.first, src.second, sameColourPieces);
+                        SetPiece(cords.first, cords.second, sameColourPieces);
+                        if (sameColourKing & DangerMask(position, !isWhite)) {
+                            DeletePiece(cords.first, cords.second, sameColourPieces);
+                            SetPiece(src.first, src.second, sameColourPieces);
+                        } else {
+                            DeletePiece(cords.first, cords.second, sameColourPieces);
+                            SetPiece(src.first, src.second, sameColourPieces);
+                            return 0;
                         }
-                        whitePawnsCheckMoves &= whitePawnsCheckMoves - 1;
                     }
-                    whitePawnsCheck &= whitePawnsCheck - 1;
+                    bishopsCheckMoves &= bishopsCheckMoves - 1;
                 }
-                while (whiteKnightsCheck) {
-                    int knightCheckBit = lsb(whiteKnightsCheck);
-                    Bitboard whiteKnightsCheckMoves = KnightMovement(knightCheckBit, position.whitePieces, true);
-                    while (whiteKnightsCheckMoves) {
-                        int knightBit = lsb(whiteKnightsCheckMoves);
-                        Bitboard knightMask = (1ULL << knightBit);
-                        if ((knightMask & kingRank) && ((knightMask & position.whitePieces) == 0)) {
-                            pair<int, int> cords = BitToCords(knightBit);
-                            pair<int, int> src = BitToCords(knightCheckBit);
-                            DeletePiece(src.first, src.second, position.whitePieces);
-                            SetPiece(cords.first, cords.second, position.whitePieces);
-                            if (position.whiteKing & BlackDangerMask(position)) {
-                                DeletePiece(cords.first, cords.second, position.whitePieces);
-                                SetPiece(src.first, src.second, position.whitePieces);
-                            } else {
-                                DeletePiece(cords.first, cords.second, position.whitePieces);
-                                SetPiece(src.first, src.second, position.whitePieces);
-                                return 0;
-                            }
-                        }
-                        whiteKnightsCheckMoves &= whiteKnightsCheckMoves - 1;
-                    }
-                    whiteKnightsCheck &= whiteKnightsCheck - 1;
-                }
-                while (whiteBishopsCheck) {
-                    int bishopCheckBit = lsb(whiteBishopsCheck);
-                    Bitboard whiteBishopsCheckMoves = BishopMovement(bishopCheckBit, position.whitePieces, position.blackPieces, true);
-                    while (whiteBishopsCheckMoves) {
-                        int bishopBit = lsb(whiteBishopsCheckMoves);
-                        Bitboard bishopMask = (1ULL << bishopBit);
-                        if ((bishopMask & kingRank) && ((bishopMask & position.whitePieces) == 0)) {
-                            pair<int, int> cords = BitToCords(bishopBit);
-                            pair<int, int> src = BitToCords(bishopCheckBit);
-                            DeletePiece(src.first, src.second, position.whitePieces);
-                            SetPiece(cords.first, cords.second, position.whitePieces);
-                            if (position.whiteKing & BlackDangerMask(position)) {
-                                DeletePiece(cords.first, cords.second, position.whitePieces);
-                                SetPiece(src.first, src.second, position.whitePieces);
-                            } else {
-                                DeletePiece(cords.first, cords.second, position.whitePieces);
-                                SetPiece(src.first, src.second, position.whitePieces);
-                                return 0;
-                            }
-                        }
-                        whiteBishopsCheckMoves &= whiteBishopsCheckMoves - 1;
-                    }
-                    whiteBishopsCheck &= whiteBishopsCheck - 1;
-                }
-                while (whiteRooksCheck) {
-                    int rookCheckBit = lsb(whiteRooksCheck);
-                    Bitboard whiteRooksCheckMoves = RookMovement(rookCheckBit, position.whitePieces, position.blackPieces, true);
-                    while (whiteRooksCheckMoves) {
-                        int rookBit = lsb(whiteRooksCheckMoves);
-                        Bitboard rookMask = (1ULL << rookBit);
-                        if ((rookMask & kingRank) && ((rookMask & position.whitePieces) == 0)) {
-                            pair<int, int> cords = BitToCords(rookBit);
-                            pair<int, int> src = BitToCords(rookCheckBit);
-                            DeletePiece(src.first, src.second, position.whitePieces);
-                            SetPiece(cords.first, cords.second, position.whitePieces);
-                            if (position.whiteKing & BlackDangerMask(position)) {
-                                DeletePiece(cords.first, cords.second, position.whitePieces);
-                                SetPiece(src.first, src.second, position.whitePieces);
-                            } else {
-                                DeletePiece(cords.first, cords.second, position.whitePieces);
-                                SetPiece(src.first, src.second, position.whitePieces);
-                                return 0;
-                            }
-                        }
-                        whiteRooksCheckMoves &= whiteRooksCheckMoves - 1;
-                    }
-                    whiteRooksCheck &= whiteRooksCheck - 1;
-                }
-                while (whiteQueensCheck) {
-                    int queenCheckBit = lsb(whiteQueensCheck);
-                    Bitboard whiteQueensCheckMoves = QueenMovement(queenCheckBit, position.whitePieces, position.blackPieces, true);
-                    while (whiteQueensCheckMoves) {
-                        int queenBit = lsb(whiteQueensCheckMoves);
-                        Bitboard queenMask = (1ULL << queenBit);
-                        if ((queenMask & kingRank) && ((queenMask & position.whitePieces) == 0)) {
-                            pair<int, int> cords = BitToCords(queenBit);
-                            pair<int, int> src = BitToCords(queenCheckBit);
-                            DeletePiece(src.first, src.second, position.whitePieces);
-                            SetPiece(cords.first, cords.second, position.whitePieces);
-                            if (position.whiteKing & BlackDangerMask(position)) {
-                                DeletePiece(cords.first, cords.second, position.whitePieces);
-                                SetPiece(src.first, src.second, position.whitePieces);
-                            } else {
-                                DeletePiece(cords.first, cords.second, position.whitePieces);
-                                SetPiece(src.first, src.second, position.whitePieces);
-                                return 0;
-                            }
-                        }
-                        whiteQueensCheckMoves &= whiteQueensCheckMoves - 1;
-                    }
-                    whiteQueensCheck &= whiteQueensCheck - 1;
-                }
+                bishopsCheck &= bishopsCheck - 1;
             }
-            if (attackOnMainDiagonal){
-                Bitboard whitePawnsCheck = position.whitePawns;
-                Bitboard whiteKnightsCheck = position.whiteKnights;
-                Bitboard whiteBishopsCheck = position.whiteBishops;
-                Bitboard whiteRooksCheck = position.whiteRooks;
-                Bitboard whiteQueensCheck = position.whiteQueens;
-                Bitboard whitePawnsCheckMoves = 0;
-                Bitboard whiteKnightsCheckMoves = 0;
-                Bitboard whiteBishopsCheckMoves = 0;
-                Bitboard whiteRooksCheckMoves = 0;
-                Bitboard whiteQueensCheckMoves = 0;
-                Bitboard whiteKnightsCheckAttacks = 0;
-                Bitboard whiteBishopsCheckAttacks = 0;
-                Bitboard whiteRooksCheckAttacks = 0;
-                Bitboard whiteQueensCheckAttacks = 0;
-                while(whitePawnsCheck){
-                    int pawnCheckBit = lsb(whitePawnsCheck);
-                    whitePawnsCheckMoves = WhitePawnMovement(pawnCheckBit, position.blackPieces, position.whitePieces, position);
-                    while(whitePawnsCheckMoves){
-                        int pawnBit = lsb(whitePawnsCheckMoves);
-                        Bitboard pawnMask = (1ULL << pawnBit);
-                        if ((pawnMask & kingMainDiagonal) && ((pawnMask & position.whitePieces) == 0)){
-                            pair<int, int> cords = BitToCords(pawnBit);
-                            pair<int, int> src = BitToCords(pawnCheckBit);
-                            DeletePiece(src.first, src.second, position.whitePieces);
-                            SetPiece(cords.first, cords.second, position.whitePieces);
-                            if (position.whiteKing & BlackDangerMask(position)) {
-                                DeletePiece(cords.first, cords.second, position.whitePieces);
-                                SetPiece(src.first, src.second, position.whitePieces);
-                            } else {
-                                DeletePiece(cords.first, cords.second, position.whitePieces);
-                                SetPiece(src.first, src.second, position.whitePieces);
-                                return 0;
-                            }
+            while (rooksCheck) {
+                int rookCheckBit = lsb(rooksCheck);
+                Bitboard rooksCheckMoves = RookMovement(rookCheckBit, sameColourPieces, enemyPieces, true);
+                while (rooksCheckMoves) {
+                    int rookBit = lsb(rooksCheckMoves);
+                    Bitboard rookMask = (1ULL << rookBit);
+                    if ((rookMask & kingFile) && ((rookMask & allPieces) == 0)) {
+                        pair<int, int> cords = BitToCords(rookBit);
+                        pair<int, int> src = BitToCords(rookCheckBit);
+                        DeletePiece(src.first, src.second, sameColourPieces);
+                        SetPiece(cords.first, cords.second, sameColourPieces);
+                        if (sameColourKing & DangerMask(position, !isWhite)) {
+                            DeletePiece(cords.first, cords.second, sameColourPieces);
+                            SetPiece(src.first, src.second, sameColourPieces);
+                        } else {
+                            DeletePiece(cords.first, cords.second, sameColourPieces);
+                            SetPiece(src.first, src.second, sameColourPieces);
+                            return 0;
                         }
-                        whitePawnsCheckMoves &= whitePawnsCheckMoves - 1;
                     }
-                    whitePawnsCheck &= whitePawnsCheck - 1;
+                    rooksCheckMoves &= rooksCheckMoves - 1;
                 }
-                while (whiteKnightsCheck) {
-                    int knightCheckBit = lsb(whiteKnightsCheck);
-                    Bitboard whiteKnightsCheckMoves = KnightMovement(knightCheckBit, position.whitePieces, true);
-                    while (whiteKnightsCheckMoves) {
-                        int knightBit = lsb(whiteKnightsCheckMoves);
-                        Bitboard knightMask = (1ULL << knightBit);
-                        if ((knightMask & kingMainDiagonal) && ((knightMask & position.whitePieces) == 0)) {
-                            pair<int, int> cords = BitToCords(knightBit);
-                            pair<int, int> src = BitToCords(knightCheckBit);
-                            DeletePiece(src.first, src.second, position.whitePieces);
-                            SetPiece(cords.first, cords.second, position.whitePieces);
-                            if (position.whiteKing & BlackDangerMask(position)) {
-                                DeletePiece(cords.first, cords.second, position.whitePieces);
-                                SetPiece(src.first, src.second, position.whitePieces);
-                            } else {
-                                DeletePiece(cords.first, cords.second, position.whitePieces);
-                                SetPiece(src.first, src.second, position.whitePieces);
-                                return 0;
-                            }
-                        }
-                        whiteKnightsCheckMoves &= whiteKnightsCheckMoves - 1;
-                    }
-                    whiteKnightsCheck &= whiteKnightsCheck - 1;
-                }
-                while (whiteBishopsCheck) {
-                    int bishopCheckBit = lsb(whiteBishopsCheck);
-                    Bitboard whiteBishopsCheckMoves = BishopMovement(bishopCheckBit, position.whitePieces, position.blackPieces, true);
-                    while (whiteBishopsCheckMoves) {
-                        int bishopBit = lsb(whiteBishopsCheckMoves);
-                        Bitboard bishopMask = (1ULL << bishopBit);
-                        if ((bishopMask & kingMainDiagonal) && ((bishopMask & position.whitePieces) == 0)) {
-                            pair<int, int> cords = BitToCords(bishopBit);
-                            pair<int, int> src = BitToCords(bishopCheckBit);
-                            DeletePiece(src.first, src.second, position.whitePieces);
-                            SetPiece(cords.first, cords.second, position.whitePieces);
-                            if (position.whiteKing & BlackDangerMask(position)) {
-                                DeletePiece(cords.first, cords.second, position.whitePieces);
-                                SetPiece(src.first, src.second, position.whitePieces);
-                            } else {
-                                DeletePiece(cords.first, cords.second, position.whitePieces);
-                                SetPiece(src.first, src.second, position.whitePieces);
-                                return 0;
-                            }
-                        }
-                        whiteBishopsCheckMoves &= whiteBishopsCheckMoves - 1;
-                    }
-                    whiteBishopsCheck &= whiteBishopsCheck - 1;
-                }
-                while (whiteRooksCheck) {
-                    int rookCheckBit = lsb(whiteRooksCheck);
-                    Bitboard whiteRooksCheckMoves = RookMovement(rookCheckBit, position.whitePieces, position.blackPieces, true);
-                    while (whiteRooksCheckMoves) {
-                        int rookBit = lsb(whiteRooksCheckMoves);
-                        Bitboard rookMask = (1ULL << rookBit);
-                        if ((rookMask & kingMainDiagonal) && ((rookMask & position.whitePieces) == 0)) {
-                            pair<int, int> cords = BitToCords(rookBit);
-                            pair<int, int> src = BitToCords(rookCheckBit);
-                            DeletePiece(src.first, src.second, position.whitePieces);
-                            SetPiece(cords.first, cords.second, position.whitePieces);
-                            if (position.whiteKing & BlackDangerMask(position)) {
-                                DeletePiece(cords.first, cords.second, position.whitePieces);
-                                SetPiece(src.first, src.second, position.whitePieces);
-                            } else {
-                                DeletePiece(cords.first, cords.second, position.whitePieces);
-                                SetPiece(src.first, src.second, position.whitePieces);
-                                return 0;
-                            }
-                        }
-                        whiteRooksCheckMoves &= whiteRooksCheckMoves - 1;
-                    }
-                    whiteRooksCheck &= whiteRooksCheck - 1;
-                }
-                while (whiteQueensCheck) {
-                    int queenCheckBit = lsb(whiteQueensCheck);
-                    Bitboard whiteQueensCheckMoves = QueenMovement(queenCheckBit, position.whitePieces, position.blackPieces, true);
-                    while (whiteQueensCheckMoves) {
-                        int queenBit = lsb(whiteQueensCheckMoves);
-                        Bitboard queenMask = (1ULL << queenBit);
-                        if ((queenMask & kingMainDiagonal) && ((queenMask & position.whitePieces) == 0)) {
-                            pair<int, int> cords = BitToCords(queenBit);
-                            pair<int, int> src = BitToCords(queenCheckBit);
-                            DeletePiece(src.first, src.second, position.whitePieces);
-                            SetPiece(cords.first, cords.second, position.whitePieces);
-                            if (position.whiteKing & BlackDangerMask(position)) {
-                                DeletePiece(cords.first, cords.second, position.whitePieces);
-                                SetPiece(src.first, src.second, position.whitePieces);
-                            } else {
-                                DeletePiece(cords.first, cords.second, position.whitePieces);
-                                SetPiece(src.first, src.second, position.whitePieces);
-                                return 0;
-                            }
-                        }
-                        whiteQueensCheckMoves &= whiteQueensCheckMoves - 1;
-                    }
-                    whiteQueensCheck &= whiteQueensCheck - 1;
-                }
+                rooksCheck &= rooksCheck - 1;
             }
-            if (attackOnAntiDiagonal){
-                Bitboard whitePawnsCheck = position.whitePawns;
-                Bitboard whiteKnightsCheck = position.whiteKnights;
-                Bitboard whiteBishopsCheck = position.whiteBishops;
-                Bitboard whiteRooksCheck = position.whiteRooks;
-                Bitboard whiteQueensCheck = position.whiteQueens;
-                Bitboard whitePawnsCheckMoves = 0;
-                Bitboard whiteKnightsCheckMoves = 0;
-                Bitboard whiteBishopsCheckMoves = 0;
-                Bitboard whiteRooksCheckMoves = 0;
-                Bitboard whiteQueensCheckMoves = 0;
-                Bitboard whiteKnightsCheckAttacks = 0;
-                Bitboard whiteBishopsCheckAttacks = 0;
-                Bitboard whiteRooksCheckAttacks = 0;
-                Bitboard whiteQueensCheckAttacks = 0;
-                while(whitePawnsCheck){
-                    int pawnCheckBit = lsb(whitePawnsCheck);
-                    whitePawnsCheckMoves = WhitePawnMovement(pawnCheckBit, position.blackPieces, position.whitePieces, position);
-                    while(whitePawnsCheckMoves){
-                        int pawnBit = lsb(whitePawnsCheckMoves);
-                        Bitboard pawnMask = (1ULL << pawnBit);
-                        if ((pawnMask & kingAntiDiagonal) && ((pawnMask & position.whitePieces) == 0)){
-                            pair<int, int> cords = BitToCords(pawnBit);
-                            pair<int, int> src = BitToCords(pawnCheckBit);
-                            DeletePiece(src.first, src.second, position.whitePieces);
-                            SetPiece(cords.first, cords.second, position.whitePieces);
-                            if (position.whiteKing & BlackDangerMask(position)) {
-                                DeletePiece(cords.first, cords.second, position.whitePieces);
-                                SetPiece(src.first, src.second, position.whitePieces);
-                            } else {
-                                DeletePiece(cords.first, cords.second, position.whitePieces);
-                                SetPiece(src.first, src.second, position.whitePieces);
-                                return 0;
-                            }
+            while (queensCheck) {
+                int queenCheckBit = lsb(queensCheck);
+                Bitboard queensCheckMoves = QueenMovement(queenCheckBit, sameColourPieces, enemyPieces, true);
+                while (queensCheckMoves) {
+                    int queenBit = lsb(queensCheckMoves);
+                    Bitboard queenMask = (1ULL << queenBit);
+                    if ((queenMask & kingFile) && ((queenMask & allPieces) == 0)) {
+                        pair<int, int> cords = BitToCords(queenBit);
+                        pair<int, int> src = BitToCords(queenCheckBit);
+                        DeletePiece(src.first, src.second, sameColourPieces);
+                        SetPiece(cords.first, cords.second, sameColourPieces);
+                        if (sameColourKing & DangerMask(position, !isWhite)) {
+                            DeletePiece(cords.first, cords.second, sameColourPieces);
+                            SetPiece(src.first, src.second, sameColourPieces);
+                        } else {
+                            DeletePiece(cords.first, cords.second, sameColourPieces);
+                            SetPiece(src.first, src.second, sameColourPieces);
+                            return 0;
                         }
-                        whitePawnsCheckMoves &= whitePawnsCheckMoves - 1;
                     }
-                    whitePawnsCheck &= whitePawnsCheck - 1;
+                    queensCheckMoves &= queensCheckMoves - 1;
                 }
-                while (whiteKnightsCheck) {
-                    int knightCheckBit = lsb(whiteKnightsCheck);
-                    Bitboard whiteKnightsCheckMoves = KnightMovement(knightCheckBit, position.whitePieces, true);
-                    while (whiteKnightsCheckMoves) {
-                        int knightBit = lsb(whiteKnightsCheckMoves);
-                        Bitboard knightMask = (1ULL << knightBit);
-                        if ((knightMask & kingAntiDiagonal) && ((knightMask & position.whitePieces) == 0)) {
-                            pair<int, int> cords = BitToCords(knightBit);
-                            pair<int, int> src = BitToCords(knightCheckBit);
-                            DeletePiece(src.first, src.second, position.whitePieces);
-                            SetPiece(cords.first, cords.second, position.whitePieces);
-                            if (position.whiteKing & BlackDangerMask(position)) {
-                                DeletePiece(cords.first, cords.second, position.whitePieces);
-                                SetPiece(src.first, src.second, position.whitePieces);
-                            } else {
-                                DeletePiece(cords.first, cords.second, position.whitePieces);
-                                SetPiece(src.first, src.second, position.whitePieces);
-                                return 0;
-                            }
-                        }
-                        whiteKnightsCheckMoves &= whiteKnightsCheckMoves - 1;
-                    }
-                    whiteKnightsCheck &= whiteKnightsCheck - 1;
-                }
-                while (whiteBishopsCheck) {
-                    int bishopCheckBit = lsb(whiteBishopsCheck);
-                    Bitboard whiteBishopsCheckMoves = BishopMovement(bishopCheckBit, position.whitePieces, position.blackPieces, true);
-                    while (whiteBishopsCheckMoves) {
-                        int bishopBit = lsb(whiteBishopsCheckMoves);
-                        Bitboard bishopMask = (1ULL << bishopBit);
-                        if ((bishopMask & kingAntiDiagonal) && ((bishopMask & position.whitePieces) == 0)) {
-                            pair<int, int> cords = BitToCords(bishopBit);
-                            pair<int, int> src = BitToCords(bishopCheckBit);
-                            DeletePiece(src.first, src.second, position.whitePieces);
-                            SetPiece(cords.first, cords.second, position.whitePieces);
-                            if (position.whiteKing & BlackDangerMask(position)) {
-                                DeletePiece(cords.first, cords.second, position.whitePieces);
-                                SetPiece(src.first, src.second, position.whitePieces);
-                            } else {
-                                DeletePiece(cords.first, cords.second, position.whitePieces);
-                                SetPiece(src.first, src.second, position.whitePieces);
-                                return 0;
-                            }
-                        }
-                        whiteBishopsCheckMoves &= whiteBishopsCheckMoves - 1;
-                    }
-                    whiteBishopsCheck &= whiteBishopsCheck - 1;
-                }
-                while (whiteRooksCheck) {
-                    int rookCheckBit = lsb(whiteRooksCheck);
-                    Bitboard whiteRooksCheckMoves = RookMovement(rookCheckBit, position.whitePieces, position.blackPieces, true);
-                    while (whiteRooksCheckMoves) {
-                        int rookBit = lsb(whiteRooksCheckMoves);
-                        Bitboard rookMask = (1ULL << rookBit);
-                        if ((rookMask & kingAntiDiagonal) && ((rookMask & position.whitePieces) == 0)) {
-                            pair<int, int> cords = BitToCords(rookBit);
-                            pair<int, int> src = BitToCords(rookCheckBit);
-                            DeletePiece(src.first, src.second, position.whitePieces);
-                            SetPiece(cords.first, cords.second, position.whitePieces);
-                            if (position.whiteKing & BlackDangerMask(position)) {
-                                DeletePiece(cords.first, cords.second, position.whitePieces);
-                                SetPiece(src.first, src.second, position.whitePieces);
-                            } else {
-                                DeletePiece(cords.first, cords.second, position.whitePieces);
-                                SetPiece(src.first, src.second, position.whitePieces);
-                                return 0;
-                            }
-                        }
-                        whiteRooksCheckMoves &= whiteRooksCheckMoves - 1;
-                    }
-                    whiteRooksCheck &= whiteRooksCheck - 1;
-                }
-                while (whiteQueensCheck) {
-                    int queenCheckBit = lsb(whiteQueensCheck);
-                    Bitboard whiteQueensCheckMoves = QueenMovement(queenCheckBit, position.whitePieces, position.blackPieces, true);
-                    while (whiteQueensCheckMoves) {
-                        int queenBit = lsb(whiteQueensCheckMoves);
-                        Bitboard queenMask = (1ULL << queenBit);
-                        if ((queenMask & kingAntiDiagonal) && ((queenMask & position.whitePieces) == 0)) {
-                            pair<int, int> cords = BitToCords(queenBit);
-                            pair<int, int> src = BitToCords(queenCheckBit);
-                            DeletePiece(src.first, src.second, position.whitePieces);
-                            SetPiece(cords.first, cords.second, position.whitePieces);
-                            if (position.whiteKing & BlackDangerMask(position)) {
-                                DeletePiece(cords.first, cords.second, position.whitePieces);
-                                SetPiece(src.first, src.second, position.whitePieces);
-                            } else {
-                                DeletePiece(cords.first, cords.second, position.whitePieces);
-                                SetPiece(src.first, src.second, position.whitePieces);
-                                return 0;
-                            }
-                        }
-                        whiteQueensCheckMoves &= whiteQueensCheckMoves - 1;
-                    }
-                    whiteQueensCheck &= whiteQueensCheck - 1;
-                }
+                queensCheck &= queensCheck - 1;
             }
         }
-        return -999;
+        if (attackOnRank){
+            Bitboard pawnsCheck = sameColourPawns;
+            Bitboard knightsCheck = sameColourKnights;
+            Bitboard bishopsCheck = sameColourBishops;
+            Bitboard rooksCheck = sameColourRooks;
+            Bitboard queensCheck = sameColourQueens;
+            Bitboard pawnsCheckMoves = 0;
+            while(pawnsCheck){
+                int pawnCheckBit = lsb(pawnsCheck);
+                pawnsCheckMoves = PawnMovement(pawnCheckBit, isWhite, position);
+                while(pawnsCheckMoves){
+                    int pawnBit = lsb(pawnsCheckMoves);
+                    Bitboard pawnMask = (1ULL << pawnBit);
+                    if ((pawnMask & kingRank) && ((pawnMask & allPieces) == 0)){
+                        pair<int, int> cords = BitToCords(pawnBit);
+                        pair<int, int> src = BitToCords(pawnCheckBit);
+                        DeletePiece(src.first, src.second, sameColourPieces);
+                        SetPiece(cords.first, cords.second, sameColourPieces);
+                        if (sameColourKing & DangerMask(position, !isWhite)) {
+                            DeletePiece(cords.first, cords.second, sameColourPieces);
+                            SetPiece(src.first, src.second, sameColourPieces);
+                        } else {
+                            DeletePiece(cords.first, cords.second, sameColourPieces);
+                            SetPiece(src.first, src.second, sameColourPieces);
+                            return 0;
+                        }
+                    }
+                    pawnsCheckMoves &= pawnsCheckMoves - 1;
+                }
+                pawnsCheck &= pawnsCheck - 1;
+            }
+            while (knightsCheck) {
+                int knightCheckBit = lsb(knightsCheck);
+                Bitboard knightsCheckMoves = KnightMovement(knightCheckBit, sameColourPieces, true);
+                while (knightsCheckMoves) {
+                    int knightBit = lsb(knightsCheckMoves);
+                    Bitboard knightMask = (1ULL << knightBit);
+                    if ((knightMask & kingRank) && ((knightMask & allPieces) == 0)) {
+                        pair<int, int> cords = BitToCords(knightBit);
+                        pair<int, int> src = BitToCords(knightCheckBit);
+                        DeletePiece(src.first, src.second, sameColourPieces);
+                        SetPiece(cords.first, cords.second, sameColourPieces);
+                        if (sameColourKing & DangerMask(position, !isWhite)) {
+                            DeletePiece(cords.first, cords.second, sameColourPieces);
+                            SetPiece(src.first, src.second, sameColourPieces);
+                        } else {
+                            DeletePiece(cords.first, cords.second, sameColourPieces);
+                            SetPiece(src.first, src.second, sameColourPieces);
+                            return 0;
+                        }
+                    }
+                    knightsCheckMoves &= knightsCheckMoves - 1;
+                }
+                knightsCheck &= knightsCheck - 1;
+            }
+            while (bishopsCheck) {
+                int bishopCheckBit = lsb(bishopsCheck);
+                Bitboard bishopsCheckMoves = BishopMovement(bishopCheckBit, sameColourPieces, enemyPieces, true);
+                while (bishopsCheckMoves) {
+                    int bishopBit = lsb(bishopsCheckMoves);
+                    Bitboard bishopMask = (1ULL << bishopBit);
+                    if ((bishopMask & kingRank) && ((bishopMask & allPieces) == 0)) {
+                        pair<int, int> cords = BitToCords(bishopBit);
+                        pair<int, int> src = BitToCords(bishopCheckBit);
+                        DeletePiece(src.first, src.second, sameColourPieces);
+                        SetPiece(cords.first, cords.second, sameColourPieces);
+                        if (sameColourKing & DangerMask(position, !isWhite)) {
+                            DeletePiece(cords.first, cords.second, sameColourPieces);
+                            SetPiece(src.first, src.second, sameColourPieces);
+                        } else {
+                            DeletePiece(cords.first, cords.second, sameColourPieces);
+                            SetPiece(src.first, src.second, sameColourPieces);
+                            return 0;
+                        }
+                    }
+                    bishopsCheckMoves &= bishopsCheckMoves - 1;
+                }
+                bishopsCheck &= bishopsCheck - 1;
+            }
+            while (rooksCheck) {
+                int rookCheckBit = lsb(rooksCheck);
+                Bitboard rooksCheckMoves = RookMovement(rookCheckBit, sameColourPieces, enemyPieces, true);
+                while (rooksCheckMoves) {
+                    int rookBit = lsb(rooksCheckMoves);
+                    Bitboard rookMask = (1ULL << rookBit);
+                    if ((rookMask & kingRank) && ((rookMask & allPieces) == 0)) {
+                        pair<int, int> cords = BitToCords(rookBit);
+                        pair<int, int> src = BitToCords(rookCheckBit);
+                        DeletePiece(src.first, src.second, sameColourPieces);
+                        SetPiece(cords.first, cords.second, sameColourPieces);
+                        if (sameColourKing & DangerMask(position, !isWhite)) {
+                            DeletePiece(cords.first, cords.second, sameColourPieces);
+                            SetPiece(src.first, src.second, sameColourPieces);
+                        } else {
+                            DeletePiece(cords.first, cords.second, sameColourPieces);
+                            SetPiece(src.first, src.second, sameColourPieces);
+                            return 0;
+                        }
+                    }
+                    rooksCheckMoves &= rooksCheckMoves - 1;
+                }
+                rooksCheck &= rooksCheck - 1;
+            }
+            while (queensCheck) {
+                int queenCheckBit = lsb(queensCheck);
+                Bitboard queensCheckMoves = QueenMovement(queenCheckBit, sameColourPieces, enemyPieces, true);
+                while (queensCheckMoves) {
+                    int queenBit = lsb(queensCheckMoves);
+                    Bitboard queenMask = (1ULL << queenBit);
+                    if ((queenMask & kingRank) && ((queenMask & allPieces) == 0)) {
+                        pair<int, int> cords = BitToCords(queenBit);
+                        pair<int, int> src = BitToCords(queenCheckBit);
+                        DeletePiece(src.first, src.second, sameColourPieces);
+                        SetPiece(cords.first, cords.second, sameColourPieces);
+                        if (sameColourKing & DangerMask(position, !isWhite)) {
+                            DeletePiece(cords.first, cords.second, sameColourPieces);
+                            SetPiece(src.first, src.second, sameColourPieces);
+                        } else {
+                            DeletePiece(cords.first, cords.second, sameColourPieces);
+                            SetPiece(src.first, src.second, sameColourPieces);
+                            return 0;
+                        }
+                    }
+                    queensCheckMoves &= queensCheckMoves - 1;
+                }
+                queensCheck &= queensCheck - 1;
+            }
+        }
+        if (attackOnMainDiagonal){
+            Bitboard pawnsCheck = sameColourPawns;
+            Bitboard knightsCheck = sameColourKnights;
+            Bitboard bishopsCheck = sameColourBishops;
+            Bitboard rooksCheck = sameColourRooks;
+            Bitboard queensCheck = sameColourQueens;
+            Bitboard pawnsCheckMoves = 0;
+            while(pawnsCheck){
+                int pawnCheckBit = lsb(pawnsCheck);
+                pawnsCheckMoves = PawnMovement(pawnCheckBit, isWhite, position);
+                while(pawnsCheckMoves){
+                    int pawnBit = lsb(pawnsCheckMoves);
+                    Bitboard pawnMask = (1ULL << pawnBit);
+                    if ((pawnMask & kingMainDiagonal) && ((pawnMask & allPieces) == 0)){
+                        pair<int, int> cords = BitToCords(pawnBit);
+                        pair<int, int> src = BitToCords(pawnCheckBit);
+                        DeletePiece(src.first, src.second, sameColourPieces);
+                        SetPiece(cords.first, cords.second, sameColourPieces);
+                        if (sameColourKing & DangerMask(position, !isWhite)) {
+                            DeletePiece(cords.first, cords.second, sameColourPieces);
+                            SetPiece(src.first, src.second, sameColourPieces);
+                        } else {
+                            DeletePiece(cords.first, cords.second, sameColourPieces);
+                            SetPiece(src.first, src.second, sameColourPieces);
+                            return 0;
+                        }
+                    }
+                    pawnsCheckMoves &= pawnsCheckMoves - 1;
+                }
+                pawnsCheck &= pawnsCheck - 1;
+            }
+            while (knightsCheck) {
+                int knightCheckBit = lsb(knightsCheck);
+                Bitboard knightsCheckMoves = KnightMovement(knightCheckBit, sameColourPieces, true);
+                while (knightsCheckMoves) {
+                    int knightBit = lsb(knightsCheckMoves);
+                    Bitboard knightMask = (1ULL << knightBit);
+                    if ((knightMask & kingMainDiagonal) && ((knightMask & allPieces) == 0)) {
+                        pair<int, int> cords = BitToCords(knightBit);
+                        pair<int, int> src = BitToCords(knightCheckBit);
+                        DeletePiece(src.first, src.second, sameColourPieces);
+                        SetPiece(cords.first, cords.second, sameColourPieces);
+                        if (sameColourKing & DangerMask(position, !isWhite)) {
+                            DeletePiece(cords.first, cords.second, sameColourPieces);
+                            SetPiece(src.first, src.second, sameColourPieces);
+                        } else {
+                            DeletePiece(cords.first, cords.second, sameColourPieces);
+                            SetPiece(src.first, src.second, sameColourPieces);
+                            return 0;
+                        }
+                    }
+                    knightsCheckMoves &= knightsCheckMoves - 1;
+                }
+                knightsCheck &= knightsCheck - 1;
+            }
+            while (bishopsCheck) {
+                int bishopCheckBit = lsb(bishopsCheck);
+                Bitboard bishopsCheckMoves = BishopMovement(bishopCheckBit, sameColourPieces, enemyPieces, true);
+                while (bishopsCheckMoves) {
+                    int bishopBit = lsb(bishopsCheckMoves);
+                    Bitboard bishopMask = (1ULL << bishopBit);
+                    if ((bishopMask & kingMainDiagonal) && ((bishopMask & allPieces) == 0)) {
+                        pair<int, int> cords = BitToCords(bishopBit);
+                        pair<int, int> src = BitToCords(bishopCheckBit);
+                        DeletePiece(src.first, src.second, sameColourPieces);
+                        SetPiece(cords.first, cords.second, sameColourPieces);
+                        if (sameColourKing & DangerMask(position, !isWhite)) {
+                            DeletePiece(cords.first, cords.second, sameColourPieces);
+                            SetPiece(src.first, src.second, sameColourPieces);
+                        } else {
+                            DeletePiece(cords.first, cords.second, sameColourPieces);
+                            SetPiece(src.first, src.second, sameColourPieces);
+                            return 0;
+                        }
+                    }
+                    bishopsCheckMoves &= bishopsCheckMoves - 1;
+                }
+                bishopsCheck &= bishopsCheck - 1;
+            }
+            while (rooksCheck) {
+                int rookCheckBit = lsb(rooksCheck);
+                Bitboard rooksCheckMoves = RookMovement(rookCheckBit, sameColourPieces, enemyPieces, true);
+                while (rooksCheckMoves) {
+                    int rookBit = lsb(rooksCheckMoves);
+                    Bitboard rookMask = (1ULL << rookBit);
+                    if ((rookMask & kingMainDiagonal) && ((rookMask & allPieces) == 0)) {
+                        pair<int, int> cords = BitToCords(rookBit);
+                        pair<int, int> src = BitToCords(rookCheckBit);
+                        DeletePiece(src.first, src.second, sameColourPieces);
+                        SetPiece(cords.first, cords.second, sameColourPieces);
+                        if (sameColourKing & DangerMask(position, !isWhite)) {
+                            DeletePiece(cords.first, cords.second, sameColourPieces);
+                            SetPiece(src.first, src.second, sameColourPieces);
+                        } else {
+                            DeletePiece(cords.first, cords.second, sameColourPieces);
+                            SetPiece(src.first, src.second, sameColourPieces);
+                            return 0;
+                        }
+                    }
+                    rooksCheckMoves &= rooksCheckMoves - 1;
+                }
+                rooksCheck &= rooksCheck - 1;
+            }
+            while (queensCheck) {
+                int queenCheckBit = lsb(queensCheck);
+                Bitboard queensCheckMoves = QueenMovement(queenCheckBit, sameColourPieces, enemyPieces, true);
+                while (queensCheckMoves) {
+                    int queenBit = lsb(queensCheckMoves);
+                    Bitboard queenMask = (1ULL << queenBit);
+                    if ((queenMask & kingMainDiagonal) && ((queenMask & allPieces) == 0)) {
+                        pair<int, int> cords = BitToCords(queenBit);
+                        pair<int, int> src = BitToCords(queenCheckBit);
+                        DeletePiece(src.first, src.second, sameColourPieces);
+                        SetPiece(cords.first, cords.second, sameColourPieces);
+                        if (sameColourKing & DangerMask(position, !isWhite)) {
+                            DeletePiece(cords.first, cords.second, sameColourPieces);
+                            SetPiece(src.first, src.second, sameColourPieces);
+                        } else {
+                            DeletePiece(cords.first, cords.second, sameColourPieces);
+                            SetPiece(src.first, src.second, sameColourPieces);
+                            return 0;
+                        }
+                    }
+                    queensCheckMoves &= queensCheckMoves - 1;
+                }
+                queensCheck &= queensCheck - 1;
+            }
+        }
+        if (attackOnAntiDiagonal){
+            Bitboard pawnsCheck = sameColourPawns;
+            Bitboard knightsCheck = sameColourKnights;
+            Bitboard bishopsCheck = sameColourBishops;
+            Bitboard rooksCheck = sameColourRooks;
+            Bitboard queensCheck = sameColourQueens;
+            Bitboard pawnsCheckMoves = 0;
+            while(pawnsCheck){
+                int pawnCheckBit = lsb(pawnsCheck);
+                pawnsCheckMoves = PawnMovement(pawnCheckBit, isWhite, position);
+                while(pawnsCheckMoves){
+                    int pawnBit = lsb(pawnsCheckMoves);
+                    Bitboard pawnMask = (1ULL << pawnBit);
+                    if ((pawnMask & kingAntiDiagonal) && ((pawnMask & allPieces) == 0)){
+                        pair<int, int> cords = BitToCords(pawnBit);
+                        pair<int, int> src = BitToCords(pawnCheckBit);
+                        DeletePiece(src.first, src.second, sameColourPieces);
+                        SetPiece(cords.first, cords.second, sameColourPieces);
+                        if (sameColourKing & DangerMask(position, !isWhite)) {
+                            DeletePiece(cords.first, cords.second, sameColourPieces);
+                            SetPiece(src.first, src.second, sameColourPieces);
+                        } else {
+                            DeletePiece(cords.first, cords.second, sameColourPieces);
+                            SetPiece(src.first, src.second, sameColourPieces);
+                            return 0;
+                        }
+                    }
+                    pawnsCheckMoves &= pawnsCheckMoves - 1;
+                }
+                pawnsCheck &= pawnsCheck - 1;
+            }
+            while (knightsCheck) {
+                int knightCheckBit = lsb(knightsCheck);
+                Bitboard knightsCheckMoves = KnightMovement(knightCheckBit, sameColourPieces, true);
+                while (knightsCheckMoves) {
+                    int knightBit = lsb(knightsCheckMoves);
+                    Bitboard knightMask = (1ULL << knightBit);
+                    if ((knightMask & kingAntiDiagonal) && ((knightMask & allPieces) == 0)) {
+                        pair<int, int> cords = BitToCords(knightBit);
+                        pair<int, int> src = BitToCords(knightCheckBit);
+                        DeletePiece(src.first, src.second, sameColourPieces);
+                        SetPiece(cords.first, cords.second, sameColourPieces);
+                        if (sameColourKing & DangerMask(position, !isWhite)) {
+                            DeletePiece(cords.first, cords.second, sameColourPieces);
+                            SetPiece(src.first, src.second, sameColourPieces);
+                        } else {
+                            DeletePiece(cords.first, cords.second, sameColourPieces);
+                            SetPiece(src.first, src.second, sameColourPieces);
+                            return 0;
+                        }
+                    }
+                    knightsCheckMoves &= knightsCheckMoves - 1;
+                }
+                knightsCheck &= knightsCheck - 1;
+            }
+            while (bishopsCheck) {
+                int bishopCheckBit = lsb(bishopsCheck);
+                Bitboard bishopsCheckMoves = BishopMovement(bishopCheckBit, sameColourPieces, enemyPieces, true);
+                while (bishopsCheckMoves) {
+                    int bishopBit = lsb(bishopsCheckMoves);
+                    Bitboard bishopMask = (1ULL << bishopBit);
+                    if ((bishopMask & kingAntiDiagonal) && ((bishopMask & allPieces) == 0)) {
+                        pair<int, int> cords = BitToCords(bishopBit);
+                        pair<int, int> src = BitToCords(bishopCheckBit);
+                        DeletePiece(src.first, src.second, sameColourPieces);
+                        SetPiece(cords.first, cords.second, sameColourPieces);
+                        if (sameColourKing & DangerMask(position, !isWhite)) {
+                            DeletePiece(cords.first, cords.second, sameColourPieces);
+                            SetPiece(src.first, src.second, sameColourPieces);
+                        } else {
+                            DeletePiece(cords.first, cords.second, sameColourPieces);
+                            SetPiece(src.first, src.second, sameColourPieces);
+                            return 0;
+                        }
+                    }
+                    bishopsCheckMoves &= bishopsCheckMoves - 1;
+                }
+                bishopsCheck &= bishopsCheck - 1;
+            }
+            while (rooksCheck) {
+                int rookCheckBit = lsb(rooksCheck);
+                Bitboard rooksCheckMoves = RookMovement(rookCheckBit, sameColourPieces, enemyPieces, true);
+                while (rooksCheckMoves) {
+                    int rookBit = lsb(rooksCheckMoves);
+                    Bitboard rookMask = (1ULL << rookBit);
+                    if ((rookMask & kingAntiDiagonal) && ((rookMask & allPieces) == 0)) {
+                        pair<int, int> cords = BitToCords(rookBit);
+                        pair<int, int> src = BitToCords(rookCheckBit);
+                        DeletePiece(src.first, src.second, sameColourPieces);
+                        SetPiece(cords.first, cords.second, sameColourPieces);
+                        if (sameColourKing & DangerMask(position, !isWhite)) {
+                            DeletePiece(cords.first, cords.second, sameColourPieces);
+                            SetPiece(src.first, src.second, sameColourPieces);
+                        } else {
+                            DeletePiece(cords.first, cords.second, sameColourPieces);
+                            SetPiece(src.first, src.second, sameColourPieces);
+                            return 0;
+                        }
+                    }
+                    rooksCheckMoves &= rooksCheckMoves - 1;
+                }
+                rooksCheck &= rooksCheck - 1;
+            }
+            while (queensCheck) {
+                int queenCheckBit = lsb(queensCheck);
+                Bitboard queensCheckMoves = QueenMovement(queenCheckBit, sameColourPieces, enemyPieces, true);
+                while (queensCheckMoves) {
+                    int queenBit = lsb(queensCheckMoves);
+                    Bitboard queenMask = (1ULL << queenBit);
+                    if ((queenMask & kingAntiDiagonal) && ((queenMask & allPieces) == 0)) {
+                        pair<int, int> cords = BitToCords(queenBit);
+                        pair<int, int> src = BitToCords(queenCheckBit);
+                        DeletePiece(src.first, src.second, sameColourPieces);
+                        SetPiece(cords.first, cords.second, sameColourPieces);
+                        if (sameColourKing & DangerMask(position, !isWhite)) {
+                            DeletePiece(cords.first, cords.second, sameColourPieces);
+                            SetPiece(src.first, src.second, sameColourPieces);
+                        } else {
+                            DeletePiece(cords.first, cords.second, sameColourPieces);
+                            SetPiece(src.first, src.second, sameColourPieces);
+                            return 0;
+                        }
+                    }
+                    queensCheckMoves &= queensCheckMoves - 1;
+                }
+                queensCheck &= queensCheck - 1;
+            }
+        }
     }
-    return 0;
+    return mateResult;
 }
 
 
@@ -1859,7 +1083,7 @@ void GenerateLegalMoves(Position& position) {
         }
     };
     auto isSquareAttacked = [&](int square, bool byWhite) {
-        Bitboard danger = byWhite ? WhiteDangerMask(position) : BlackDangerMask(position);
+        Bitboard danger = DangerMask(position, byWhite);
         int kingBit = byWhite ? lsb(position.whiteKing)
                               : lsb(position.blackKing);
         for (int move : possibleKingMoves) {
@@ -1928,8 +1152,7 @@ void GenerateLegalMoves(Position& position) {
     Bitboard pawns = white ? position.whitePawns : position.blackPawns;
     while (pawns) {
         int from = lsb(pawns);
-        Bitboard targets = white ? WhitePawnMovement(from, position.blackPieces, position.whitePieces, position)
-                                 : BlackPawnMovement(from, position.blackPieces, position.whitePieces, position);
+        Bitboard targets = PawnMovement(from, white, position);
         while (targets) {
             int to = lsb(targets);
             tryMove(from, to, PieceKind::Pawn);
@@ -1987,8 +1210,7 @@ void GenerateLegalMoves(Position& position) {
     }
     Bitboard king = white ? position.whiteKing : position.blackKing;
     int from = lsb(king);
-    Bitboard kingTargets = white ? KingMovement(from, position.whitePieces, true, position)
-                                 : KingMovement(from, position.blackPieces, false, position);
+    Bitboard kingTargets = KingMovement(from, white, position);
     while (kingTargets) {
         int to = lsb(kingTargets);
         tryMove(from, to, PieceKind::King);

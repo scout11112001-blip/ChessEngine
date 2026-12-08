@@ -411,13 +411,29 @@ Bitboard QueenMovement(int pieceBit, const Bitboard& sameColourPieces, const Bit
 }
 
 
-Bitboard WhitePawnMovement(int pieceBit, const Bitboard& blackPieces, const Bitboard& whitePieces, Position& position){
+Bitboard PawnMovement(int pieceBit, bool isWhitePawn, Position& position){
     Bitboard checkMask = 0;
     Bitboard result = 0;
-    Bitboard allPieces = blackPieces | whitePieces;
-    if (pieceBit > 7 && pieceBit < 16){
+    Bitboard allPieces = position.blackPieces | position.whitePieces;
+    Bitboard enemyPieces;
+    Bitboard enemyEnPassant;
+    pair <int, int> startRank;
+    int moveSgn;
+    if (isWhitePawn) {
+        startRank = {7, 16};
+        moveSgn = 1;
+        enemyPieces = position.blackPieces;
+        enemyEnPassant = position.blackEnPassant;
+    }
+    else {
+        startRank = {47, 56};
+        moveSgn = -1;
+        enemyPieces = position.whitePieces;
+        enemyEnPassant = position.whiteEnPassant;
+    }
+    if (pieceBit > startRank.first && pieceBit < startRank.second){
         for(int move = 8; move <=16; move += 8){
-            checkMask = (1ULL << (pieceBit + move));
+            checkMask = (1ULL << (pieceBit + move * moveSgn));
             if ((checkMask & allPieces) == 0){
                 result |= checkMask;
             }
@@ -427,23 +443,23 @@ Bitboard WhitePawnMovement(int pieceBit, const Bitboard& blackPieces, const Bitb
         }
     }
     else{
-        if ((pieceBit + 8) < 64){
-            checkMask = (1ULL << (pieceBit + 8));
+        if ((pieceBit + 8 * moveSgn) >= 0 && (pieceBit + 8 * moveSgn) < 64){
+            checkMask = (1ULL << (pieceBit + 8 * moveSgn));
             if ((checkMask & allPieces) == 0){
                 result |= checkMask;
             }
         }
     }
 
-    if ((((pieceBit + 7) < 64)) && (abs((pieceBit % 8) - ((pieceBit + 7) % 8)) == 1)){
-        checkMask = (1ULL << (pieceBit + 7));
-        if ((checkMask & position.blackPieces) || (checkMask & position.blackEnPassant)){
+    if ((((pieceBit + 7 * moveSgn) >= 0)) && (abs((pieceBit % 8) - ((pieceBit + 7 * moveSgn) % 8)) == 1)){
+        checkMask = (1ULL << (pieceBit + 7 * moveSgn));
+        if ((checkMask & enemyPieces) || (checkMask & enemyEnPassant)){
             result |= checkMask;
         }
     }
-    if ((((pieceBit + 9) < 64)) && (abs((pieceBit % 8) - ((pieceBit + 9) % 8)) == 1)){
-        checkMask = (1ULL << (pieceBit + 9));
-        if ((checkMask & position.blackPieces) || (checkMask & position.blackEnPassant)){
+    if ((((pieceBit + 9 * moveSgn) >= 0)) && (abs((pieceBit % 8) - ((pieceBit + 9 * moveSgn) % 8)) == 1)){
+        checkMask = (1ULL << (pieceBit + 9 * moveSgn));
+        if ((checkMask & enemyPieces) || (checkMask & enemyEnPassant)){
             result |= checkMask;
         }
     }
@@ -451,59 +467,26 @@ Bitboard WhitePawnMovement(int pieceBit, const Bitboard& blackPieces, const Bitb
 }
 
 
-Bitboard BlackPawnMovement(int pieceBit, const Bitboard& blackPieces, const Bitboard& whitePieces, Position& position){
+Bitboard PawnAttacks(int pieceBit, bool isWhitePawn){
     Bitboard checkMask = 0;
     Bitboard result = 0;
-    Bitboard allPieces = blackPieces | whitePieces;
-    if (pieceBit > 47 && pieceBit < 56){
-        for(int move = 8; move <=16; move += 8){
-            checkMask = (1ULL << (pieceBit - move));
-            if ((checkMask & allPieces) == 0){
-                result |= checkMask;
-            }
-            else{
-                break;
-            }
-        }
+    int moveSgn;
+    if (isWhitePawn) {
+        moveSgn = 1;
     }
-    else{
-        if ((pieceBit - 8) >= 0){
-            checkMask = (1ULL << (pieceBit - 8));
-            if ((checkMask & allPieces) == 0){
-                result |= checkMask;
-            }
-        }
+    else {
+        moveSgn = -1;
     }
 
-    if ((((pieceBit - 7) >= 0)) && (abs((pieceBit % 8) - ((pieceBit - 7) % 8)) == 1)){
-        checkMask = (1ULL << (pieceBit - 7));
-        if ((checkMask & position.whitePieces) || (checkMask & position.whiteEnPassant)){
-            result |= checkMask;
-        }
-    }
-    if ((((pieceBit - 9) >= 0)) && (abs((pieceBit % 8) - ((pieceBit - 9) % 8)) == 1)){
-        checkMask = (1ULL << (pieceBit - 9));
-        if ((checkMask & position.whitePieces) || (checkMask & position.whiteEnPassant)){
-            result |= checkMask;
-        }
-    }
-    return result;
-}
-
-
-Bitboard WhitePawnAttacks(int pieceBit){
-    Bitboard checkMask = 0;
-    Bitboard result = 0;
-
-    if (((pieceBit + 7) < 64) &&
-        (abs((pieceBit % 8) - ((pieceBit + 7) % 8)) == 1)){
-        checkMask = (1ULL << (pieceBit + 7));
+    if (((pieceBit + 7 * moveSgn) < 64 && (pieceBit + 7 * moveSgn) >= 0) &&
+        (abs((pieceBit % 8) - ((pieceBit + 7 * moveSgn) % 8)) == 1)){
+        checkMask = (1ULL << (pieceBit + 7 * moveSgn));
         result |= checkMask;
     }
 
-    if (((pieceBit + 9) < 64) &&
-        (abs((pieceBit % 8) - ((pieceBit + 9) % 8)) == 1)){
-        checkMask = (1ULL << (pieceBit + 9));
+    if (((pieceBit + 9 * moveSgn) < 64 && (pieceBit + 9 * moveSgn) >= 0) &&
+        (abs((pieceBit % 8) - ((pieceBit + 9 * moveSgn) % 8)) == 1)){
+        checkMask = (1ULL << (pieceBit + 9 * moveSgn));
         result |= checkMask;
     }
 
@@ -511,192 +494,129 @@ Bitboard WhitePawnAttacks(int pieceBit){
 }
 
 
-Bitboard BlackPawnAttacks(int pieceBit){
-    Bitboard checkMask = 0;
-    Bitboard result = 0;
-
-    if (((pieceBit - 7) >= 0) &&
-        (abs((pieceBit % 8) - ((pieceBit - 7) % 8)) == 1)){
-        checkMask = (1ULL << (pieceBit - 7));
-        result |= checkMask;
-    }
-
-    if (((pieceBit - 9) >= 0) &&
-        (abs((pieceBit % 8) - ((pieceBit - 9) % 8)) == 1)){
-        checkMask = (1ULL << (pieceBit - 9));
-        result |= checkMask;
-    }
-
-    return result;
-}
-
-
-Bitboard WhiteDangerMask(const Position& position, int capturedPieceBit){
+Bitboard DangerMask(const Position& position, bool byWhite, int capturedPieceBit){
     Bitboard capturedPiece = 0;
-        if (capturedPieceBit != 99){
-        capturedPiece |= (1ULL << capturedPieceBit);
-        }
-        Bitboard pawns = position.whitePawns & ~capturedPiece;
-        Bitboard knights = position.whiteKnights & ~capturedPiece;
-        Bitboard bishops = position.whiteBishops & ~capturedPiece;
-        Bitboard rooks = position.whiteRooks & ~capturedPiece;
-        Bitboard queens = position.whiteQueens & ~capturedPiece;
     Bitboard result = 0;
-
-    while (pawns){
-        int pieceBit = lsb(pawns);
-
-        result |= WhitePawnAttacks(pieceBit);
-
-        pawns &= pawns - 1;
-    };
-    while (knights){
-        int pieceBit = lsb(knights);
-
-        result |= KnightMovement(pieceBit, position.whitePieces, false);
-
-        knights &= knights - 1;
-    };
-    while (bishops){
-        int pieceBit = lsb(bishops);
-
-        result |= BishopMovement(pieceBit, position.whitePieces, position.blackPieces, false);
-
-        bishops &= bishops - 1;
-    };
-    while (rooks){
-        int pieceBit = lsb(rooks);
-
-        result |= RookMovement(pieceBit, position.whitePieces, position.blackPieces, false);
-
-        rooks &= rooks - 1;
-    };
-    while (queens){
-        int pieceBit = lsb(queens);
-
-        result |= QueenMovement(pieceBit, position.whitePieces, position.blackPieces, false);
-
-        queens &= queens - 1;
-    };
-
-    return result;
-}
-
-
-Bitboard BlackDangerMask(const Position& position, int capturedPieceBit){
-    Bitboard capturedPiece = 0;
+    Bitboard pawns;
+    Bitboard knights;
+    Bitboard bishops;
+    Bitboard rooks;
+    Bitboard queens;
+    Bitboard sameColourPieces;
+    Bitboard enemyPieces;
     if (capturedPieceBit != 99){
         capturedPiece |= (1ULL << capturedPieceBit);
     }
-    Bitboard pawns = position.blackPawns & ~capturedPiece;
-    Bitboard knights = position.blackKnights & ~capturedPiece;
-    Bitboard bishops = position.blackBishops & ~capturedPiece;
-    Bitboard rooks = position.blackRooks & ~capturedPiece;
-    Bitboard queens = position.blackQueens & ~capturedPiece;
-    Bitboard result = 0;
+    if (byWhite){
+        pawns = position.whitePawns & ~capturedPiece;
+        knights = position.whiteKnights & ~capturedPiece;
+        bishops = position.whiteBishops & ~capturedPiece;
+        rooks = position.whiteRooks & ~capturedPiece;
+        queens = position.whiteQueens & ~capturedPiece;
+        sameColourPieces = position.whitePieces;
+        enemyPieces = position.blackPieces;
+    }
+    else {
+        pawns = position.blackPawns & ~capturedPiece;
+        knights = position.blackKnights & ~capturedPiece;
+        bishops = position.blackBishops & ~capturedPiece;
+        rooks = position.blackRooks & ~capturedPiece;
+        queens = position.blackQueens & ~capturedPiece;
+        sameColourPieces = position.blackPieces;
+        enemyPieces = position.whitePieces;
+    }
 
     while (pawns){
         int pieceBit = lsb(pawns);
 
-        result |= BlackPawnAttacks(pieceBit);
+        result |= PawnAttacks(pieceBit, byWhite);
 
         pawns &= pawns - 1;
-    };
+    }
     while (knights){
         int pieceBit = lsb(knights);
 
-        result |= KnightMovement(pieceBit, position.blackPieces, false);
+        result |= KnightMovement(pieceBit, sameColourPieces, false);
 
         knights &= knights - 1;
-    };
+    }
     while (bishops){
         int pieceBit = lsb(bishops);
 
-        result |= BishopMovement(pieceBit, position.blackPieces, position.whitePieces, false);
+        result |= BishopMovement(pieceBit, sameColourPieces, enemyPieces, false);
 
         bishops &= bishops - 1;
-    };
+    }
     while (rooks){
         int pieceBit = lsb(rooks);
 
-        result |= RookMovement(pieceBit, position.blackPieces, position.whitePieces, false);
+        result |= RookMovement(pieceBit, sameColourPieces, enemyPieces, false);
 
         rooks &= rooks - 1;
-    };
+    }
     while (queens){
         int pieceBit = lsb(queens);
 
-        result |= QueenMovement(pieceBit, position.blackPieces, position.whitePieces, false);
+        result |= QueenMovement(pieceBit, sameColourPieces, enemyPieces, false);
 
         queens &= queens - 1;
-    };
+    }
 
     return result;
 }
 
 
-Bitboard KingMovement(int pieceBit, const Bitboard& sameColourPieces, bool isWhiteKing, const Position& position){
+Bitboard KingMovement(int pieceBit, bool isWhiteKing, const Position& position){
     Bitboard checkMask = 0;
     Bitboard result = 0;
     Bitboard dangerMask = 0;
     Bitboard allPieces = position.whitePieces | position.blackPieces;
+    Position positionNoKing = position;
+    Bitboard sameColourRooks;
+    Bitboard sameColourPieces;
+    bool castlingRightLeft;
+    bool castlingRightRight;
+    int enemyKingBit;
     if (isWhiteKing){
-        int enemyKingBit = lsb(position.blackKing);
-        Position positionNoKing = position;
+        enemyKingBit = lsb(position.blackKing);
         positionNoKing.whitePieces &= ~position.whiteKing;
-        dangerMask = BlackDangerMask(positionNoKing);
-        for (int move: possibleKingMoves){
-            int enemyKingTargetBit = enemyKingBit + move;
-            if ((0 <= enemyKingTargetBit && enemyKingTargetBit < 64) && (abs((enemyKingBit % 8) - (enemyKingTargetBit % 8)) < 2)){
-                dangerMask |= (1ULL << enemyKingTargetBit);
-            }
-        }
-        if (position.whiteCastlingRightLeft && (((1ULL << (pieceBit - 1)) & dangerMask) == 0)
-            && (((1ULL << (pieceBit - 2)) & dangerMask) == 0)
-            && (((1ULL << pieceBit) & dangerMask) == 0)
-            && (((1ULL << (pieceBit - 1)) & allPieces) == 0)
-            && (((1ULL << (pieceBit - 2)) & allPieces) == 0)
-            && (((1ULL << (pieceBit - 3)) & allPieces) == 0)
-            && (((1ULL << (pieceBit - 4)) & position.whiteRooks))){
-            result |= (1ULL << (pieceBit - 2));
-        }
-        if (position.whiteCastlingRightRight && (((1ULL << (pieceBit + 1)) & dangerMask) == 0)
-            && (((1ULL << (pieceBit + 2)) & dangerMask) == 0)
-            && (((1ULL << pieceBit) & dangerMask) == 0)
-            && (((1ULL << (pieceBit + 1)) & allPieces) == 0)
-            && (((1ULL << (pieceBit + 2)) & allPieces) == 0)
-            && (((1ULL << (pieceBit + 3)) & position.whiteRooks))){
-            result |= (1ULL << (pieceBit + 2));
+        dangerMask = DangerMask(positionNoKing, false);
+        sameColourRooks = position.whiteRooks;
+        sameColourPieces = position.whitePieces;
+        castlingRightLeft = position.whiteCastlingRightLeft;
+        castlingRightRight= position.whiteCastlingRightRight;
+    }
+    else {
+        enemyKingBit = lsb(position.whiteKing);
+        positionNoKing.blackPieces &= ~position.blackKing;
+        dangerMask = DangerMask(positionNoKing, true);
+        sameColourRooks = position.blackRooks;
+        sameColourPieces = position.blackPieces;
+        castlingRightLeft = position.blackCastlingRightLeft;
+        castlingRightRight= position.blackCastlingRightRight;
+    }
+    for (int move: possibleKingMoves){
+        int enemyKingTargetBit = enemyKingBit + move;
+        if ((0 <= enemyKingTargetBit && enemyKingTargetBit < 64) && (abs((enemyKingBit % 8) - (enemyKingTargetBit % 8)) < 2)){
+            dangerMask |= (1ULL << enemyKingTargetBit);
         }
     }
-    else{
-        int enemyKingBit = lsb(position.whiteKing);
-        Position positionNoKing = position;
-        positionNoKing.blackPieces &= ~position.blackKing;
-        dangerMask = WhiteDangerMask(positionNoKing);
-        for (int move: possibleKingMoves){
-            int enemyKingTargetBit = enemyKingBit + move;
-            if ((0 <= enemyKingTargetBit && enemyKingTargetBit < 64) && (abs((enemyKingBit % 8) - (enemyKingTargetBit % 8)) < 2)){
-                dangerMask |= (1ULL << enemyKingTargetBit);
-            }
-        }
-        if (position.blackCastlingRightLeft && (((1ULL << (pieceBit - 1)) & dangerMask) == 0)
-            && (((1ULL << (pieceBit - 2)) & dangerMask) == 0)
-            && (((1ULL << pieceBit) & dangerMask) == 0)
-            && (((1ULL << (pieceBit - 1)) & allPieces) == 0)
-            && (((1ULL << (pieceBit - 2)) & allPieces) == 0)
-            && (((1ULL << (pieceBit - 3)) & allPieces) == 0)
-            && (((1ULL << (pieceBit - 4)) & position.blackRooks))){
-            result |= (1ULL << (pieceBit - 2));
-        }
-        if (position.blackCastlingRightRight && (((1ULL << (pieceBit + 1)) & dangerMask) == 0)
-            && (((1ULL << (pieceBit + 2)) & dangerMask) == 0)
-            && (((1ULL << pieceBit) & dangerMask) == 0)
-            && (((1ULL << (pieceBit + 1)) & allPieces) == 0)
-            && (((1ULL << (pieceBit + 2)) & allPieces) == 0)
-            && (((1ULL << (pieceBit + 3)) & position.blackRooks))){
-            result |= (1ULL << (pieceBit + 2));
-        }
+    if (castlingRightLeft && (((1ULL << (pieceBit - 1)) & dangerMask) == 0)
+        && (((1ULL << (pieceBit - 2)) & dangerMask) == 0)
+        && (((1ULL << pieceBit) & dangerMask) == 0)
+        && (((1ULL << (pieceBit - 1)) & allPieces) == 0)
+        && (((1ULL << (pieceBit - 2)) & allPieces) == 0)
+        && (((1ULL << (pieceBit - 3)) & allPieces) == 0)
+        && (((1ULL << (pieceBit - 4)) & sameColourRooks))){
+        result |= (1ULL << (pieceBit - 2));
+    }
+    if (castlingRightRight && (((1ULL << (pieceBit + 1)) & dangerMask) == 0)
+        && (((1ULL << (pieceBit + 2)) & dangerMask) == 0)
+        && (((1ULL << pieceBit) & dangerMask) == 0)
+        && (((1ULL << (pieceBit + 1)) & allPieces) == 0)
+        && (((1ULL << (pieceBit + 2)) & allPieces) == 0)
+        && (((1ULL << (pieceBit + 3)) & sameColourRooks))){
+        result |= (1ULL << (pieceBit + 2));
     }
 
     for (int move : possibleKingMoves){
@@ -709,8 +629,6 @@ Bitboard KingMovement(int pieceBit, const Bitboard& sameColourPieces, bool isWhi
         };
     }
 
-
-
     return result;
 }
 
@@ -720,7 +638,6 @@ bool MoveRule(int x1, int y1, int x2, int y2, Position& position){
     int targetBit = CordsToBit(x2, y2);
     Bitboard pieceMask = (1ULL << pieceBit);
     Bitboard targetMask = (1ULL << targetBit);
-    bool result;
     enum class Piece {
         None,
         Pawn,
@@ -733,474 +650,260 @@ bool MoveRule(int x1, int y1, int x2, int y2, Position& position){
     Piece control = Piece::None;
     bool irreversible = false;
 
-    if (position.isWhitesMove){
-        if (pieceMask & position.whitePawns){
-            control = Piece::Pawn;
-        }
-        if (pieceMask & position.whiteKnights){
-            control = Piece::Knight;
-        }
-        if (pieceMask & position.whiteBishops){
-            control = Piece::Bishop;
-        }
-        if (pieceMask & position.whiteRooks){
-            control = Piece::Rook;
-        }
-        if (pieceMask & position.whiteQueens){
-            control = Piece::Queen;
-        }
-        if (pieceMask & position.whiteKing){
-            control = Piece::King;
-        }
-        if (control == Piece::None) return false;
+    bool isWhite = position.isWhitesMove;
+    Bitboard& sameColourPawns = isWhite ? position.whitePawns : position.blackPawns;
+    Bitboard& sameColourKnights = isWhite ? position.whiteKnights : position.blackKnights;
+    Bitboard& sameColourBishops = isWhite ? position.whiteBishops : position.blackBishops;
+    Bitboard& sameColourRooks = isWhite ? position.whiteRooks : position.blackRooks;
+    Bitboard& sameColourQueens = isWhite ? position.whiteQueens : position.blackQueens;
+    Bitboard& sameColourKing = isWhite ? position.whiteKing : position.blackKing;
+    Bitboard& sameColourPieces = isWhite ? position.whitePieces : position.blackPieces;
+    Bitboard& enemyPawns = isWhite ? position.blackPawns : position.whitePawns;
+    Bitboard& enemyKnights = isWhite ? position.blackKnights : position.whiteKnights;
+    Bitboard& enemyBishops = isWhite ? position.blackBishops : position.whiteBishops;
+    Bitboard& enemyRooks = isWhite ? position.blackRooks : position.whiteRooks;
+    Bitboard& enemyQueens = isWhite ? position.blackQueens : position.whiteQueens;
+    Bitboard& enemyKing = isWhite ? position.blackKing : position.whiteKing;
+    Bitboard& enemyPieces = isWhite ? position.blackPieces : position.whitePieces;
+    Bitboard& sameColourEnPassant = isWhite ? position.whiteEnPassant : position.blackEnPassant;
+    Bitboard& enemyEnPassant = isWhite ? position.blackEnPassant : position.whiteEnPassant;
+    bool& castlingRightLeft = isWhite ? position.whiteCastlingRightLeft : position.blackCastlingRightLeft;
+    bool& castlingRightRight = isWhite ? position.whiteCastlingRightRight : position.blackCastlingRightRight;
+    bool& sameColourKingInCheck = isWhite ? position.whiteKingInCheck : position.blackKingInCheck;
+    bool& enemyKingInCheck = isWhite ? position.blackKingInCheck : position.whiteKingInCheck;
+    int promotionRow = isWhite ? 0 : 7;
+    int castlingRow = isWhite ? 7 : 0;
+    int moveSgn = isWhite ? 1 : -1;
 
-        switch (control) {
-        case Piece::Pawn:
-            if (y2 == 0) {
-                if (targetMask & WhitePawnMovement(pieceBit, position.blackPieces, position.whitePieces, position)) {
-                    DeletePiece(x1, y1, position.whitePawns);
-                    DeletePiece(x1, y1, position.whitePieces);
-                    SetPiece(x2, y2, position.whiteQueens);
-                    SetPiece(x2, y2, position.whitePieces);
-                    if (BlackDangerMask(position, targetBit) & position.whiteKing) {
-                        DeletePiece(x2, y2, position.whiteQueens);
-                        DeletePiece(x2, y2, position.whitePieces);
-                        SetPiece(x1, y1, position.whitePawns);
-                        SetPiece(x1, y1, position.whitePieces);
-                        return false;
-                    }
-                    irreversible = true;
-                    position.whiteKingInCheck = false;
-                    break;
-                } else {
+    if (pieceMask & sameColourPawns){
+        control = Piece::Pawn;
+    }
+    if (pieceMask & sameColourKnights){
+        control = Piece::Knight;
+    }
+    if (pieceMask & sameColourBishops){
+        control = Piece::Bishop;
+    }
+    if (pieceMask & sameColourRooks){
+        control = Piece::Rook;
+    }
+    if (pieceMask & sameColourQueens){
+        control = Piece::Queen;
+    }
+    if (pieceMask & sameColourKing){
+        control = Piece::King;
+    }
+    if (control == Piece::None) return false;
+
+    switch (control) {
+    case Piece::Pawn:
+        if (y2 == promotionRow) {
+            if (targetMask & PawnMovement(pieceBit, isWhite, position)) {
+                DeletePiece(x1, y1, sameColourPawns);
+                DeletePiece(x1, y1, sameColourPieces);
+                SetPiece(x2, y2, sameColourQueens);
+                SetPiece(x2, y2, sameColourPieces);
+                if (DangerMask(position, !isWhite, targetBit) & sameColourKing) {
+                    DeletePiece(x2, y2, sameColourQueens);
+                    DeletePiece(x2, y2, sameColourPieces);
+                    SetPiece(x1, y1, sameColourPawns);
+                    SetPiece(x1, y1, sameColourPieces);
                     return false;
                 }
+                irreversible = true;
+                sameColourKingInCheck = false;
+                break;
             } else {
-                if (targetMask & WhitePawnMovement(pieceBit, position.blackPieces, position.whitePieces, position)) {
-                    bool isEnPassant = targetMask & position.blackEnPassant;
-                    int capturedPieceBit = targetBit;
-                    int enPassantCapturedBit = 0;
+                return false;
+            }
+        } else {
+            if (targetMask & PawnMovement(pieceBit, isWhite, position)) {
+                bool isEnPassant = targetMask & enemyEnPassant;
+                int capturedPieceBit = targetBit;
+                int enPassantCapturedBit = 0;
 
+                if (isEnPassant) {
+                    enPassantCapturedBit = CordsToBit(x2, y2 + moveSgn);
+                    capturedPieceBit = enPassantCapturedBit;
+                }
+                DeletePiece(x1, y1, sameColourPawns);
+                DeletePiece(x1, y1, sameColourPieces);
+                SetPiece(x2, y2, sameColourPawns);
+                SetPiece(x2, y2, sameColourPieces);
+                if (isEnPassant) {
+                    DeletePiece(x2, y2 + moveSgn, enemyPieces);
+                    DeletePiece(x2, y2 + moveSgn, enemyPawns);
+                }
+                if (DangerMask(position, !isWhite, capturedPieceBit) & sameColourKing) {
+                    DeletePiece(x2, y2, sameColourPawns);
+                    DeletePiece(x2, y2, sameColourPieces);
+                    SetPiece(x1, y1, sameColourPawns);
+                    SetPiece(x1, y1, sameColourPieces);
                     if (isEnPassant) {
-                        enPassantCapturedBit = CordsToBit(x2, y2 + 1);
-                        capturedPieceBit = enPassantCapturedBit;
+                        SetPiece(x2, y2 + moveSgn, enemyPieces);
+                        SetPiece(x2, y2 + moveSgn, enemyPawns);
                     }
-                    DeletePiece(x1, y1, position.whitePawns);
-                    DeletePiece(x1, y1, position.whitePieces);
-                    SetPiece(x2, y2, position.whitePawns);
-                    SetPiece(x2, y2, position.whitePieces);
-                    if (isEnPassant) {
-                        DeletePiece(x2, y2 + 1, position.blackPieces);
-                        DeletePiece(x2, y2 + 1, position.blackPawns);
-                    }
-                    if (BlackDangerMask(position, capturedPieceBit) & position.whiteKing) {
-                        DeletePiece(x2, y2, position.whitePawns);
-                        DeletePiece(x2, y2, position.whitePieces);
-                        SetPiece(x1, y1, position.whitePawns);
-                        SetPiece(x1, y1, position.whitePieces);
-                        if (isEnPassant) {
-                            SetPiece(x2, y2 + 1, position.blackPieces);
-                            SetPiece(x2, y2 + 1, position.blackPawns);
-                        }
-                        return false;
-                    }
-                    position.whiteKingInCheck = false;
-                    if (abs(y1 - y2) == 2) {
-                        position.whiteEnPassant = (1ULL << CordsToBit(x1, y1 - 1));
-                    }
-                    irreversible = true;
-                    break;
-                } else {
                     return false;
                 }
-            }
-        case Piece::Knight:
-            if (targetMask & KnightMovement(pieceBit, position.whitePieces, true)){
-                DeletePiece(x1, y1, position.whiteKnights);
-                DeletePiece(x1, y1, position.whitePieces);
-                SetPiece(x2, y2, position.whiteKnights);
-                SetPiece(x2, y2, position.whitePieces);
-                if(BlackDangerMask(position, targetBit) & position.whiteKing){
-                    DeletePiece(x2, y2, position.whiteKnights);
-                    DeletePiece(x2, y2, position.whitePieces);
-                    SetPiece(x1, y1, position.whiteKnights);
-                    SetPiece(x1, y1, position.whitePieces);
-                    return false;
+                sameColourKingInCheck = false;
+                if (abs(y1 - y2) == 2) {
+                    sameColourEnPassant = (1ULL << CordsToBit(x1, y1 - moveSgn));
                 }
-                position.whiteKingInCheck = false;
+                irreversible = true;
                 break;
-            }
-            else{
+            } else {
                 return false;
             }
-        case Piece::Bishop:
-            if (targetMask & BishopMovement(pieceBit, position.whitePieces, position.blackPieces, true)){
-                DeletePiece(x1, y1, position.whiteBishops);
-                DeletePiece(x1, y1, position.whitePieces);
-                SetPiece(x2, y2, position.whiteBishops);
-                SetPiece(x2, y2, position.whitePieces);
-                if(BlackDangerMask(position, targetBit) & position.whiteKing){
-                    DeletePiece(x2, y2, position.whiteBishops);
-                    DeletePiece(x2, y2, position.whitePieces);
-                    SetPiece(x1, y1, position.whiteBishops);
-                    SetPiece(x1, y1, position.whitePieces);
-                    return false;
-                }
-                position.whiteKingInCheck = false;
-                break;
-            }
-            else{
+        }
+    case Piece::Knight:
+        if (targetMask & KnightMovement(pieceBit, sameColourPieces, true)){
+            DeletePiece(x1, y1, sameColourKnights);
+            DeletePiece(x1, y1, sameColourPieces);
+            SetPiece(x2, y2, sameColourKnights);
+            SetPiece(x2, y2, sameColourPieces);
+            if(DangerMask(position, !isWhite, targetBit) & sameColourKing){
+                DeletePiece(x2, y2, sameColourKnights);
+                DeletePiece(x2, y2, sameColourPieces);
+                SetPiece(x1, y1, sameColourKnights);
+                SetPiece(x1, y1, sameColourPieces);
                 return false;
             }
-        case Piece::Rook:
-            if (targetMask & RookMovement(pieceBit, position.whitePieces, position.blackPieces, true)){
-                DeletePiece(x1, y1, position.whiteRooks);
-                DeletePiece(x1, y1, position.whitePieces);
-                SetPiece(x2, y2, position.whiteRooks);
-                SetPiece(x2, y2, position.whitePieces);
-                if(BlackDangerMask(position, targetBit) & position.whiteKing){
-                    DeletePiece(x2, y2, position.whiteRooks);
-                    DeletePiece(x2, y2, position.whitePieces);
-                    SetPiece(x1, y1, position.whiteRooks);
-                    SetPiece(x1, y1, position.whitePieces);
-                    return false;
-                }
-                position.whiteKingInCheck = false;
-                break;
-            }
-            else{
-                return false;
-            }
-        case Piece::Queen:
-            if (targetMask & QueenMovement(pieceBit, position.whitePieces, position.blackPieces, true)){
-                DeletePiece(x1, y1, position.whiteQueens);
-                DeletePiece(x1, y1, position.whitePieces);
-                SetPiece(x2, y2, position.whiteQueens);
-                SetPiece(x2, y2, position.whitePieces);
-                if(BlackDangerMask(position, targetBit) & position.whiteKing){
-                    DeletePiece(x2, y2, position.whiteQueens);
-                    DeletePiece(x2, y2, position.whitePieces);
-                    SetPiece(x1, y1, position.whiteQueens);
-                    SetPiece(x1, y1, position.whitePieces);
-                    return false;
-                }
-                position.whiteKingInCheck = false;
-                position.isWhitesMove = false;
-                break;
-            }
-            else{
-                return false;
-            }
-        case Piece::King:
-            if (targetMask & KingMovement(pieceBit, position.whitePieces, true, position)){
-                DeletePiece(x1, y1, position.whiteKing);
-                DeletePiece(x1, y1, position.whitePieces);
-                SetPiece(x2, y2, position.whiteKing);
-                SetPiece(x2, y2, position.whitePieces);
-                if(BlackDangerMask(position, targetBit) & position.whiteKing){
-                    DeletePiece(x2, y2, position.whiteKing);
-                    DeletePiece(x2, y2, position.whitePieces);
-                    SetPiece(x1, y1, position.whiteKing);
-                    SetPiece(x1, y1, position.whitePieces);
-                    return false;
-                }
-                if(pieceBit - targetBit == 2){
-                    DeletePiece(0, 7, position.whiteRooks);
-                    DeletePiece(0, 7, position.whitePieces);
-                    SetPiece(3, 7, position.whiteRooks);
-                    SetPiece(3, 7, position.whitePieces);
-                }
-                if(pieceBit - targetBit == -2){
-                    DeletePiece(7, 7, position.whiteRooks);
-                    DeletePiece(7, 7, position.whitePieces);
-                    SetPiece(5, 7, position.whiteRooks);
-                    SetPiece(5, 7, position.whitePieces);
-                }
-                position.whiteCastlingRightLeft = false;
-                position.whiteCastlingRightRight = false;
-                position.whiteKingInCheck = false;
-                break;
-            }
-            else{
-                return false;
-            }
-        default:
+            sameColourKingInCheck = false;
+            break;
+        }
+        else{
             return false;
         }
-        if (position.blackKing & WhiteDangerMask(position)){
-            position.blackKingInCheck = true;
-        }
-
-        if (targetMask & position.blackPieces){
-            irreversible = true;
-            DeletePiece(x2, y2, position.blackPieces);
-            if (targetMask & position.blackPawns){
-                DeletePiece(x2, y2, position.blackPawns);
-            }
-            if (targetMask & position.blackKnights){
-                DeletePiece(x2, y2, position.blackKnights);
-            }
-            if (targetMask & position.blackBishops){
-                DeletePiece(x2, y2, position.blackBishops);
-            }
-            if (targetMask & position.blackRooks){
-                DeletePiece(x2, y2, position.blackRooks);
-            }
-            if (targetMask & position.blackQueens){
-                DeletePiece(x2, y2, position.blackQueens);
-            }
-        }
-        position.isWhitesMove = false;
-        position.blackEnPassant = 0;
-        position.movesForDraw = irreversible ? 0 : position.movesForDraw + 1;
-        if(!(Bitboard(1ULL << 7) & position.whiteRooks)){
-            position.whiteCastlingRightRight = false;
-        }
-        if(!(Bitboard(1ULL << 0) & position.whiteRooks)){
-            position.whiteCastlingRightLeft = false;
-        }
-        if(!(Bitboard(1ULL << 63) & position.blackRooks)){
-            position.blackCastlingRightRight = false;
-        }
-        if(!(Bitboard(1ULL << 56) & position.blackRooks)){
-            position.blackCastlingRightLeft = false;
-        }
-        return true;
-    }
-    else{
-        if (!position.isWhitesMove){
-            if (pieceMask & position.blackPawns){
-                control = Piece::Pawn;
-            }
-            if (pieceMask & position.blackKnights){
-                control = Piece::Knight;
-            }
-            if (pieceMask & position.blackBishops){
-                control = Piece::Bishop;
-            }
-            if (pieceMask & position.blackRooks){
-                control = Piece::Rook;
-            }
-            if (pieceMask & position.blackQueens){
-                control = Piece::Queen;
-            }
-            if (pieceMask & position.blackKing){
-                control = Piece::King;
-            }
-            if (control == Piece::None) return false;
-
-            switch (control) {
-            case Piece::Pawn:
-                if (y2 == 7) {
-                    if (targetMask & BlackPawnMovement(pieceBit, position.blackPieces, position.whitePieces, position)) {
-                        DeletePiece(x1, y1, position.blackPawns);
-                        DeletePiece(x1, y1, position.blackPieces);
-                        SetPiece(x2, y2, position.blackQueens);
-                        SetPiece(x2, y2, position.blackPieces);
-                        if (WhiteDangerMask(position, targetBit) & position.blackKing) {
-                            DeletePiece(x2, y2, position.blackQueens);
-                            DeletePiece(x2, y2, position.blackPieces);
-                            SetPiece(x1, y1, position.blackPawns);
-                            SetPiece(x1, y1, position.blackPieces);
-                            return false;
-                        }
-                        position.blackKingInCheck = false;
-                        irreversible = true;
-                        break;
-                    } else {
-                        return false;
-                    }
-                } else {
-                    if (targetMask & BlackPawnMovement(pieceBit, position.blackPieces, position.whitePieces, position)) {
-                        bool isEnPassant = targetMask & position.whiteEnPassant;
-                        int capturedPieceBit = targetBit;
-                        int enPassantCapturedBit = 0;
-
-                        if (isEnPassant) {
-                            enPassantCapturedBit = CordsToBit(x2, y2 - 1);
-                            capturedPieceBit = enPassantCapturedBit;
-                        }
-                        DeletePiece(x1, y1, position.blackPawns);
-                        DeletePiece(x1, y1, position.blackPieces);
-                        SetPiece(x2, y2, position.blackPawns);
-                        SetPiece(x2, y2, position.blackPieces);
-                        if (isEnPassant) {
-                            DeletePiece(x2, y2 - 1, position.whitePieces);
-                            DeletePiece(x2, y2 - 1, position.whitePawns);
-                        }
-                        if (WhiteDangerMask(position, capturedPieceBit) & position.blackKing) {
-                            DeletePiece(x2, y2, position.blackPawns);
-                            DeletePiece(x2, y2, position.blackPieces);
-                            SetPiece(x1, y1, position.blackPawns);
-                            SetPiece(x1, y1, position.blackPieces);
-                            if (isEnPassant) {
-                                SetPiece(x2, y2 - 1, position.whitePieces);
-                                SetPiece(x2, y2 - 1, position.whitePawns);
-                            }
-                            return false;
-                        }
-                        position.blackKingInCheck = false;
-                        if (abs(y1 - y2) == 2) {
-                            position.blackEnPassant = (1ULL << CordsToBit(x1, y1 + 1));
-                        }
-                        irreversible = true;
-                        break;
-                    } else {
-                        return false;
-                    }
-                }
-            case Piece::Knight:
-                if (targetMask & KnightMovement(pieceBit, position.blackPieces, true)){
-                    DeletePiece(x1, y1, position.blackKnights);
-                    DeletePiece(x1, y1, position.blackPieces);
-                    SetPiece(x2, y2, position.blackKnights);
-                    SetPiece(x2, y2, position.blackPieces);
-                    if(WhiteDangerMask(position, targetBit) & position.blackKing){
-                        DeletePiece(x2, y2, position.blackKnights);
-                        DeletePiece(x2, y2, position.blackPieces);
-                        SetPiece(x1, y1, position.blackKnights);
-                        SetPiece(x1, y1, position.blackPieces);
-                        return false;
-                    }
-                    position.blackKingInCheck = false;
-                    break;
-                }
-                else{
-                    return false;
-                }
-            case Piece::Bishop:
-                if (targetMask & BishopMovement(pieceBit, position.blackPieces, position.whitePieces, true)){
-                    DeletePiece(x1, y1, position.blackBishops);
-                    DeletePiece(x1, y1, position.blackPieces);
-                    SetPiece(x2, y2, position.blackBishops);
-                    SetPiece(x2, y2, position.blackPieces);
-                    if(WhiteDangerMask(position, targetBit) & position.blackKing){
-                        DeletePiece(x2, y2, position.blackBishops);
-                        DeletePiece(x2, y2, position.blackPieces);
-                        SetPiece(x1, y1, position.blackBishops);
-                        SetPiece(x1, y1, position.blackPieces);
-                        return false;
-                    }
-                    position.blackKingInCheck = false;
-                    break;
-                }
-                else{
-                    return false;
-                }
-            case Piece::Rook:
-                if (targetMask & RookMovement(pieceBit, position.blackPieces, position.whitePieces, true)){
-                    DeletePiece(x1, y1, position.blackRooks);
-                    DeletePiece(x1, y1, position.blackPieces);
-                    SetPiece(x2, y2, position.blackRooks);
-                    SetPiece(x2, y2, position.blackPieces);
-                    if(WhiteDangerMask(position, targetBit) & position.blackKing){
-                        DeletePiece(x2, y2, position.blackRooks);
-                        DeletePiece(x2, y2, position.blackPieces);
-                        SetPiece(x1, y1, position.blackRooks);
-                        SetPiece(x1, y1, position.blackPieces);
-                        return false;
-                    }
-                    position.blackKingInCheck = false;
-                    break;
-                }
-                else{
-                    return false;
-                }
-            case Piece::Queen:
-                if (targetMask & QueenMovement(pieceBit, position.blackPieces, position.whitePieces, true)){
-                    DeletePiece(x1, y1, position.blackQueens);
-                    DeletePiece(x1, y1, position.blackPieces);
-                    SetPiece(x2, y2, position.blackQueens);
-                    SetPiece(x2, y2, position.blackPieces);
-                    if(WhiteDangerMask(position, targetBit) & position.blackKing){
-                        DeletePiece(x2, y2, position.blackQueens);
-                        DeletePiece(x2, y2, position.blackPieces);
-                        SetPiece(x1, y1, position.blackQueens);
-                        SetPiece(x1, y1, position.blackPieces);
-                        return false;
-                    }
-                    position.blackKingInCheck = false;
-                    break;
-                }
-                else{
-                    return false;
-                }
-            case Piece::King:
-                if (targetMask & KingMovement(pieceBit, position.blackPieces, false, position)){
-                    DeletePiece(x1, y1, position.blackKing);
-                    DeletePiece(x1, y1, position.blackPieces);
-                    SetPiece(x2, y2, position.blackKing);
-                    SetPiece(x2, y2, position.blackPieces);
-                    if(WhiteDangerMask(position, targetBit) & position.blackKing){
-                        DeletePiece(x2, y2, position.blackKing);
-                        DeletePiece(x2, y2, position.blackPieces);
-                        SetPiece(x1, y1, position.blackKing);
-                        SetPiece(x1, y1, position.blackPieces);
-                        return false;
-                    }
-                    if(pieceBit - targetBit == 2){
-                        DeletePiece(0, 0, position.blackRooks);
-                        DeletePiece(0, 0, position.blackPieces);
-                        SetPiece(3, 0, position.blackRooks);
-                        SetPiece(3, 0, position.blackPieces);
-                    }
-                    if(pieceBit - targetBit == -2){
-                        DeletePiece(7, 0, position.blackRooks);
-                        DeletePiece(7, 0, position.blackPieces);
-                        SetPiece(5, 0, position.blackRooks);
-                        SetPiece(5, 0, position.blackPieces);
-                    }
-                    position.blackCastlingRightLeft = false;
-                    position.blackCastlingRightRight = false;
-                    position.blackKingInCheck = false;
-                    position.isWhitesMove = true;
-                    break;
-                }
-                else{
-                    return false;
-                }
-            default:
+    case Piece::Bishop:
+        if (targetMask & BishopMovement(pieceBit, sameColourPieces, enemyPieces, true)){
+            DeletePiece(x1, y1, sameColourBishops);
+            DeletePiece(x1, y1, sameColourPieces);
+            SetPiece(x2, y2, sameColourBishops);
+            SetPiece(x2, y2, sameColourPieces);
+            if(DangerMask(position, !isWhite, targetBit) & sameColourKing){
+                DeletePiece(x2, y2, sameColourBishops);
+                DeletePiece(x2, y2, sameColourPieces);
+                SetPiece(x1, y1, sameColourBishops);
+                SetPiece(x1, y1, sameColourPieces);
                 return false;
             }
-            if (position.whiteKing & BlackDangerMask(position)){
-                position.whiteKingInCheck = true;
+            sameColourKingInCheck = false;
+            break;
+        }
+        else{
+            return false;
+        }
+    case Piece::Rook:
+        if (targetMask & RookMovement(pieceBit, sameColourPieces, enemyPieces, true)){
+            DeletePiece(x1, y1, sameColourRooks);
+            DeletePiece(x1, y1, sameColourPieces);
+            SetPiece(x2, y2, sameColourRooks);
+            SetPiece(x2, y2, sameColourPieces);
+            if(DangerMask(position, !isWhite, targetBit) & sameColourKing){
+                DeletePiece(x2, y2, sameColourRooks);
+                DeletePiece(x2, y2, sameColourPieces);
+                SetPiece(x1, y1, sameColourRooks);
+                SetPiece(x1, y1, sameColourPieces);
+                return false;
             }
+            sameColourKingInCheck = false;
+            break;
+        }
+        else{
+            return false;
+        }
+    case Piece::Queen:
+        if (targetMask & QueenMovement(pieceBit, sameColourPieces, enemyPieces, true)){
+            DeletePiece(x1, y1, sameColourQueens);
+            DeletePiece(x1, y1, sameColourPieces);
+            SetPiece(x2, y2, sameColourQueens);
+            SetPiece(x2, y2, sameColourPieces);
+            if(DangerMask(position, !isWhite, targetBit) & sameColourKing){
+                DeletePiece(x2, y2, sameColourQueens);
+                DeletePiece(x2, y2, sameColourPieces);
+                SetPiece(x1, y1, sameColourQueens);
+                SetPiece(x1, y1, sameColourPieces);
+                return false;
+            }
+            sameColourKingInCheck = false;
+            break;
+        }
+        else{
+            return false;
+        }
+    case Piece::King:
+        if (targetMask & KingMovement(pieceBit, isWhite, position)){
+            DeletePiece(x1, y1, sameColourKing);
+            DeletePiece(x1, y1, sameColourPieces);
+            SetPiece(x2, y2, sameColourKing);
+            SetPiece(x2, y2, sameColourPieces);
+            if(DangerMask(position, !isWhite, targetBit) & sameColourKing){
+                DeletePiece(x2, y2, sameColourKing);
+                DeletePiece(x2, y2, sameColourPieces);
+                SetPiece(x1, y1, sameColourKing);
+                SetPiece(x1, y1, sameColourPieces);
+                return false;
+            }
+            if(pieceBit - targetBit == 2){
+                DeletePiece(0, castlingRow, sameColourRooks);
+                DeletePiece(0, castlingRow, sameColourPieces);
+                SetPiece(3, castlingRow, sameColourRooks);
+                SetPiece(3, castlingRow, sameColourPieces);
+            }
+            if(pieceBit - targetBit == -2){
+                DeletePiece(7, castlingRow, sameColourRooks);
+                DeletePiece(7, castlingRow, sameColourPieces);
+                SetPiece(5, castlingRow, sameColourRooks);
+                SetPiece(5, castlingRow, sameColourPieces);
+            }
+            castlingRightLeft = false;
+            castlingRightRight = false;
+            sameColourKingInCheck = false;
+            break;
+        }
+        else{
+            return false;
+        }
+    default:
+        return false;
+    }
+    if (enemyKing & DangerMask(position, isWhite)){
+        enemyKingInCheck = true;
+    }
 
-            if (targetMask & position.whitePieces){
-                DeletePiece(x2, y2, position.whitePieces);
-                irreversible = true;
-                if (targetMask & position.whitePawns){
-                    DeletePiece(x2, y2, position.whitePawns);
-                }
-                if (targetMask & position.whiteKnights){
-                    DeletePiece(x2, y2, position.whiteKnights);
-                }
-                if (targetMask & position.whiteBishops){
-                    DeletePiece(x2, y2, position.whiteBishops);
-                }
-                if (targetMask & position.whiteRooks){
-                    DeletePiece(x2, y2, position.whiteRooks);
-                }
-                if (targetMask & position.whiteQueens){
-                    DeletePiece(x2, y2, position.whiteQueens);
-                }
-            }
-            position.isWhitesMove = true;
-            position.whiteEnPassant = 0;
-            position.movesForDraw = irreversible ? 0 : position.movesForDraw + 1;
-            if(!(Bitboard(1ULL << 7) & position.whiteRooks)){
-                position.whiteCastlingRightRight = false;
-            }
-            if(!(Bitboard(1ULL << 0) & position.whiteRooks)){
-                position.whiteCastlingRightLeft = false;
-            }
-            if(!(Bitboard(1ULL << 63) & position.blackRooks)){
-                position.blackCastlingRightRight = false;
-            }
-            if(!(Bitboard(1ULL << 56) & position.blackRooks)){
-                position.blackCastlingRightLeft = false;
-            }
-            return true;
+    if (targetMask & enemyPieces){
+        irreversible = true;
+        DeletePiece(x2, y2, enemyPieces);
+        if (targetMask & enemyPawns){
+            DeletePiece(x2, y2, enemyPawns);
+        }
+        if (targetMask & enemyKnights){
+            DeletePiece(x2, y2, enemyKnights);
+        }
+        if (targetMask & enemyBishops){
+            DeletePiece(x2, y2, enemyBishops);
+        }
+        if (targetMask & enemyRooks){
+            DeletePiece(x2, y2, enemyRooks);
+        }
+        if (targetMask & enemyQueens){
+            DeletePiece(x2, y2, enemyQueens);
         }
     }
+    position.isWhitesMove = !isWhite;
+    enemyEnPassant = 0;
+    position.movesForDraw = irreversible ? 0 : position.movesForDraw + 1;
+    if(!(Bitboard(1ULL << 7) & position.whiteRooks)){
+        position.whiteCastlingRightRight = false;
+    }
+    if(!(Bitboard(1ULL << 0) & position.whiteRooks)){
+        position.whiteCastlingRightLeft = false;
+    }
+    if(!(Bitboard(1ULL << 63) & position.blackRooks)){
+        position.blackCastlingRightRight = false;
+    }
+    if(!(Bitboard(1ULL << 56) & position.blackRooks)){
+        position.blackCastlingRightLeft = false;
+    }
+    return true;
 }

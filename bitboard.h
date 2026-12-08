@@ -173,19 +173,13 @@ Bitboard BishopMovement(int pieceBit, const Bitboard& sameColourPieces, const Bi
 
 Bitboard QueenMovement(int pieceBit, const Bitboard& sameColourPieces, const Bitboard& differentColourPieces, bool moveMode);
 
-Bitboard WhitePawnMovement(int pieceBit, const Bitboard& blackPieces, const Bitboard& whitePieces, Position& position);
+Bitboard PawnMovement(int pieceBit, bool isWhitePawn, Position& position);
 
-Bitboard BlackPawnMovement(int pieceBit, const Bitboard& blackPieces, const Bitboard& whitePieces,  Position& position);
+Bitboard PawnAttacks(int pieceBit, bool isWhitePawn);
 
-Bitboard WhitePawnAttacks(int pieceBit);
+Bitboard DangerMask(const Position& position, bool byWhite, int capturedPieceBit = 99);
 
-Bitboard BlackPawnAttacks(int pieceBit);
-
-Bitboard WhiteDangerMask(const Position& position, int capturedPieceBit = 99);
-
-Bitboard BlackDangerMask(const Position& position, int capturedPieceBit = 99);
-
-Bitboard KingMovement(int pieceBit, const Bitboard& sameColourPieces, bool isWhiteKing, const Position& position);
+Bitboard KingMovement(int pieceBit, bool isWhiteKing, const Position& position);
 
 bool MoveRule(int x1, int y1, int x2, int y2, Position& position);
 

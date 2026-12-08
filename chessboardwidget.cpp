@@ -1,6 +1,8 @@
 #include "chessboardwidget.h"
 #include "board.h"
+#include <QApplication>
 #include <QPainter>
+#include <QPainterPath>
 #include <QTimer>
 #include "bitboard.h"
 #include "zobrist.h"
@@ -12,17 +14,27 @@ bool isCellSelected = false;
 int previousMoveCell[2] = {99, 99};
 int previouspreviousMoveCell[2] = {99, 99};
 
-// Placeholder for a missing piece image: a Unicode chess symbol rendered into a pixmap once.
-static QPixmap makeGlyphPixmap(ushort glyph)
+static QPixmap makeGlyphPixmap(ushort glyph, bool isWhite)
 {
-    QPixmap pixmap(cellSize, cellSize);
+    const qreal ratio = qApp->devicePixelRatio();
+    QPixmap pixmap(QSize(cellSize, cellSize) * ratio);
+    pixmap.setDevicePixelRatio(ratio);
     pixmap.fill(Qt::transparent);
+
+    QFont font;
+    font.setFamilies({"Apple Symbols", "Segoe UI Symbol", "DejaVu Sans"});
+    font.setPixelSize(cellSize);
+
+    QPainterPath path;
+    path.addText(0, 0, font, QString(QChar(glyph)));
+    const QPointF cellCenter(cellSize / 2.0, cellSize / 2.0);
+    path.translate(cellCenter - path.boundingRect().center());
+
+    const QColor dark(28, 28, 26);
     QPainter p(&pixmap);
-    QFont font = p.font();
-    font.setPixelSize(cellSize * 3 / 4);
-    p.setFont(font);
-    p.setPen(Qt::black);
-    p.drawText(pixmap.rect(), Qt::AlignCenter, QString(QChar(glyph)));
+    p.setRenderHint(QPainter::Antialiasing);
+    if (isWhite) p.strokePath(path, QPen(dark, 3, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+    p.fillPath(path, isWhite ? QColor(Qt::white) : dark);
     p.end();
     return pixmap;
 }
@@ -42,20 +54,19 @@ ChessBoardWidget::ChessBoardWidget(Board& board, QWidget* parent)
     blackRook.load(":/pieces/pieces/BlackRook.png");
     blackQueen.load(":/pieces/pieces/BlackQueen.png");
     blackKing.load(":/pieces/pieces/BlackKing.png");
-    // pieces/ is optional: any image that failed to load gets a Unicode placeholder
-    // (outlined symbols for white, filled for black).
-    if (whiteKing.isNull())   whiteKing   = makeGlyphPixmap(0x2654);
-    if (whiteQueen.isNull())  whiteQueen  = makeGlyphPixmap(0x2655);
-    if (whiteRook.isNull())   whiteRook   = makeGlyphPixmap(0x2656);
-    if (whiteBishop.isNull()) whiteBishop = makeGlyphPixmap(0x2657);
-    if (whiteKnight.isNull()) whiteKnight = makeGlyphPixmap(0x2658);
-    if (whitePawn.isNull())   whitePawn   = makeGlyphPixmap(0x2659);
-    if (blackKing.isNull())   blackKing   = makeGlyphPixmap(0x265A);
-    if (blackQueen.isNull())  blackQueen  = makeGlyphPixmap(0x265B);
-    if (blackRook.isNull())   blackRook   = makeGlyphPixmap(0x265C);
-    if (blackBishop.isNull()) blackBishop = makeGlyphPixmap(0x265D);
-    if (blackKnight.isNull()) blackKnight = makeGlyphPixmap(0x265E);
-    if (blackPawn.isNull())   blackPawn   = makeGlyphPixmap(0x265F);
+    // pieces/ is optional: any image that failed to load gets a Unicode symbol.
+    if (whiteKing.isNull())   whiteKing   = makeGlyphPixmap(0x265A, true);
+    if (whiteQueen.isNull())  whiteQueen  = makeGlyphPixmap(0x265B, true);
+    if (whiteRook.isNull())   whiteRook   = makeGlyphPixmap(0x265C, true);
+    if (whiteBishop.isNull()) whiteBishop = makeGlyphPixmap(0x265D, true);
+    if (whiteKnight.isNull()) whiteKnight = makeGlyphPixmap(0x265E, true);
+    if (whitePawn.isNull())   whitePawn   = makeGlyphPixmap(0x265F, true);
+    if (blackKing.isNull())   blackKing   = makeGlyphPixmap(0x265A, false);
+    if (blackQueen.isNull())  blackQueen  = makeGlyphPixmap(0x265B, false);
+    if (blackRook.isNull())   blackRook   = makeGlyphPixmap(0x265C, false);
+    if (blackBishop.isNull()) blackBishop = makeGlyphPixmap(0x265D, false);
+    if (blackKnight.isNull()) blackKnight = makeGlyphPixmap(0x265E, false);
+    if (blackPawn.isNull())   blackPawn   = makeGlyphPixmap(0x265F, false);
 
     connect(&engineWatcher, &QFutureWatcher<MoveCoords>::finished, this, &ChessBoardWidget::onEngineFinished);
 }
